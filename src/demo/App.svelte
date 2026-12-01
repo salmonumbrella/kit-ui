@@ -73,6 +73,7 @@
   import SplitResizeHandleDemo from "./pages/SplitResizeHandleDemo.svelte";
   import StatusBarDemo from "./pages/StatusBarDemo.svelte";
   import StatusDotDemo from "./pages/StatusDotDemo.svelte";
+  import StatusStripDemo from "./pages/StatusStripDemo.svelte";
   import StructuredListDemo from "./pages/StructuredListDemo.svelte";
   import TableDemo from "./pages/TableDemo.svelte";
   import TabsDemo from "./pages/TabsDemo.svelte";
@@ -170,6 +171,7 @@
     { id: "split-resize", label: "SplitResizeHandle", component: SplitResizeHandleDemo },
     { id: "status-bar", label: "StatusBar", component: StatusBarDemo },
     { id: "status-dot", label: "StatusDot", component: StatusDotDemo },
+    { id: "status-strip", label: "StatusStrip", component: StatusStripDemo },
     { id: "structured-list", label: "StructuredList", component: StructuredListDemo },
     { id: "table", label: "Table", component: TableDemo },
     { id: "tabs", label: "Tabs", component: TabsDemo },

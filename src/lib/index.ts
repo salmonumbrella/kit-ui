@@ -178,6 +178,8 @@ export type {
 export { default as StatusBar } from "./components/StatusBar.svelte";
 export { default as StatusDot } from "./components/StatusDot.svelte";
 export type { StatusDotStatus } from "./components/StatusDot.svelte";
+export { default as StatusStrip } from "./components/StatusStrip.svelte";
+export type { StatusStripCell, StatusStripTone } from "./components/status-strip.js";
 export { default as StructuredList } from "./components/StructuredList.svelte";
 export type { StructuredListLevel } from "./components/StructuredList.svelte";
 export { default as StructuredListRow } from "./components/StructuredListRow.svelte";
