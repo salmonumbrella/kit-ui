@@ -40,10 +40,17 @@ with no label pill around it: a health column in a table, or a lane rail.
 <StatusDot tone="danger" shape="ring" label="Paused" />
 ```
 
-A dot takes `status` or `tone`, never both: TypeScript rejects both and
-neither, and the component throws for callers the types can't reach. Tone dots
-are static; `animated` is status-only. When the state needs a visible word
-beside it, use `Chip dot` instead.
+A dot takes exactly one of `status` or `tone`. TypeScript rejects both and
+neither. For callers the types can't reach (plain JS, spread props), the
+component throws when both or neither is set; `null` and `undefined` count as
+unset. That is the only runtime check: values aren't validated, so an unknown
+`tone` draws no colour, and `shape` on a status dot or `animated` on a tone dot
+is ignored. Tone dots are static; `animated` is status-only. When the state
+needs a visible word beside it, use `Chip dot` instead.
+
+The ring's edge is a fixed 1.5px, so `shape="ring"` needs `size` of 4 or more
+to show a hollow centre; below that it reads as a filled dot. `size` isn't
+clamped in either mode.
 
 ## Props
 

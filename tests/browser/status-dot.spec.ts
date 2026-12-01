@@ -120,3 +120,43 @@ test("tone dots are labelled images", async ({ page }) => {
     await expect(unlabelled).toHaveAttribute("title", tone);
   }
 });
+
+test("a dot given both status and tone, or neither, throws when it mounts", async ({ page }) => {
+  await gotoPage(page, "status-dot");
+
+  const outcomes = await page.evaluate(async () => {
+    const [{ mountReactive }, { default: StatusDot }] = await Promise.all([
+      import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
+      import("/src/lib/components/StatusDot.svelte"),
+    ]);
+    // Plain-JS props, the way an untyped caller or a spread would pass them.
+    const mountWith = (props: Record<string, unknown>) => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      try {
+        mountReactive(StatusDot as never, host, props);
+        return `rendered ${host.querySelector("[aria-label]")?.getAttribute("aria-label")}`;
+      } catch (error) {
+        // Dev builds append a component stack after the first line.
+        return (error as Error).message.split("\n")[0];
+      } finally {
+        host.remove();
+      }
+    };
+    return {
+      both: mountWith({ status: "working", tone: "danger" }),
+      neither: mountWith({}),
+      nullish: mountWith({ status: null, tone: undefined }),
+      tone: mountWith({ tone: "danger", label: "Failing" }),
+      status: mountWith({ status: "stale", label: "Stale" }),
+    };
+  });
+
+  expect(outcomes).toEqual({
+    both: "StatusDot: pass status or tone, not both",
+    neither: "StatusDot: pass status or tone",
+    nullish: "StatusDot: pass status or tone",
+    tone: "rendered Failing",
+    status: "rendered Stale",
+  });
+});

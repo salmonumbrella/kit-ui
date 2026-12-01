@@ -12,8 +12,6 @@
 </script>
 
 <script lang="ts">
-  import { statusDotMode } from "./status-dot.js";
-
   // Exactly one of `status` (session states) or `tone` (a bare theme-tone dot).
   type Props = BaseProps &
     (
@@ -49,7 +47,16 @@
     animated = false,
   }: Props = $props();
 
-  const mode = $derived(statusDotMode(status, tone));
+  // TypeScript rejects both and neither; this throws for callers it can't
+  // reach (plain JS, spread props). null counts as unset.
+  const mode = $derived.by(() => {
+    if (status != null && tone != null) {
+      throw new Error("StatusDot: pass status or tone, not both");
+    }
+    if (status != null) return "status";
+    if (tone != null) return "tone";
+    throw new Error("StatusDot: pass status or tone");
+  });
   const effectiveLabel = $derived(
     label ?? (mode === "tone" ? tone : status === "quiet" ? "" : status) ?? "",
   );
