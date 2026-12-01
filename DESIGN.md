@@ -231,6 +231,8 @@ its resting surfaces keep today's look.
 
 Session-state at a glance: a colored dot plus a distinct "waiting for user" bubble in Waiting Gold. Shape, color, and accessible labels carry the state without continuous motion by default; consumers can opt into compositor-friendly emphasis.
 
+Tone mode (`tone` instead of `status`) draws a bare, static dot or same-footprint ring in one of the theme tones, with no pill or motion.
+
 ## 6. Do's and Don'ts
 
 ### Do:
