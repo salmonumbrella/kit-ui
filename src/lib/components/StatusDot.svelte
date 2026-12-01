@@ -1,23 +1,76 @@
 <script module lang="ts">
+  import type { ChipTone } from "./Chip.svelte";
+
   export type StatusDotStatus = "working" | "waiting" | "idle" | "stale" | "unclean" | "quiet";
+  /** Theme tones a bare dot can take: the Chip tones that map to a status
+   * colour, without a label pill around them. */
+  export type StatusDotTone = Extract<
+    ChipTone,
+    "success" | "warning" | "danger" | "info" | "muted"
+  >;
+  export type StatusDotShape = "filled" | "ring";
 </script>
 
 <script lang="ts">
-  interface Props {
-    status: StatusDotStatus;
-    /** Accessible label / tooltip; defaults to the status name. */
+  import { statusDotMode } from "./status-dot.js";
+
+  // Exactly one of `status` (session states) or `tone` (a bare theme-tone dot).
+  type Props = BaseProps &
+    (
+      | {
+          status: StatusDotStatus;
+          tone?: never;
+          shape?: never;
+          /** Opt into compositor-friendly motion for working and waiting states. */
+          animated?: boolean;
+        }
+      | {
+          /** Theme tone for a static dot with no label pill. */
+          tone: StatusDotTone;
+          /** A filled dot, or a hollow ring with the same footprint. */
+          shape?: StatusDotShape;
+          status?: never;
+          animated?: never;
+        }
+    );
+
+  interface BaseProps {
+    /** Accessible label / tooltip; defaults to the status or tone name. */
     label?: string;
     size?: number;
-    /** Opt into compositor-friendly motion for working and waiting states. */
-    animated?: boolean;
   }
 
-  let { status, label = undefined, size = 6, animated = false }: Props = $props();
+  let {
+    status,
+    tone,
+    shape = "filled",
+    label = undefined,
+    size = 6,
+    animated = false,
+  }: Props = $props();
 
-  const effectiveLabel = $derived(label ?? (status === "quiet" ? "" : status));
+  const mode = $derived(statusDotMode(status, tone));
+  const effectiveLabel = $derived(
+    label ?? (mode === "tone" ? tone : status === "quiet" ? "" : status) ?? "",
+  );
 </script>
 
-{#if status === "waiting"}
+{#if mode === "tone"}
+  <span
+    class={[
+      "kit-status-dot",
+      "kit-status-dot--tone",
+      tone === "muted" && "kit-status-dot--tone-muted",
+      shape === "ring" && "kit-status-dot--ring",
+    ]}
+    data-kit-tone={tone === "muted" ? undefined : tone}
+    role="img"
+    style:width="{size}px"
+    style:height="{size}px"
+    title={effectiveLabel}
+    aria-label={effectiveLabel}
+  ></span>
+{:else if status === "waiting"}
   <!-- FontAwesome free comment-solid (CC BY 4.0). The path defines
        a speech bubble whose body (the ellipse) is centered at SVG
        y=240 with a tail dropping to y=480. Two viewBox/path tricks
@@ -108,6 +161,22 @@
 
   .kit-status-dot--quiet {
     background: transparent;
+  }
+
+  /* Tone mode: theme.css's [data-kit-tone] sets --kit-tone; it has no muted
+     tone, so muted reads the theme's muted text colour here. */
+  .kit-status-dot--tone-muted {
+    --kit-tone: var(--text-muted);
+  }
+
+  .kit-status-dot--tone {
+    background: var(--kit-tone);
+  }
+
+  /* border-box keeps the ring on the filled dot's footprint. */
+  .kit-status-dot--tone.kit-status-dot--ring {
+    background: transparent;
+    border: 1.5px solid var(--kit-tone);
   }
 
   /* Waiting on user input — a small speech bubble whose shape and
