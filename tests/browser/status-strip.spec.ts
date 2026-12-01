@@ -13,63 +13,98 @@ const runs = (count: number): StatusStripCell[] =>
     label: `Run ${i}: ${i === 3 ? "failed" : "passed"}`,
   }));
 
+const days = (count: number, pending = false): StatusStripCell[] =>
+  Array.from({ length: count }, (_, i) => ({
+    key: `day-${i}`,
+    tone: pending ? ("muted" as const) : ("success" as const),
+    label: `Day ${i}`,
+    pending,
+  }));
+
 interface MountOptions {
   cells: StatusStripCell[];
   variant?: "bars" | "slots";
   nowIndex?: number;
   ariaLabel: string;
   summary?: string;
+  startLabel?: string;
+  endLabel?: string;
   interactive?: boolean;
   richTooltip?: boolean;
+  /** Host width in px. */
   width?: number;
+  /** Host scrolls its overflow, so any overflow shows in scrollWidth. */
+  scroll?: boolean;
+  dir?: "rtl";
+  /** Markup holding an element with `data-testid="host"`, replacing the
+   * default host between two buttons. */
+  layout?: string;
 }
 
-/** Mount a strip between two buttons, so Tab order around it is observable. */
+/** Mount a strip, by default between two buttons so Tab order around it is
+ * observable. */
 async function mountStrip(page: Page, options: MountOptions) {
-  return page.evaluateHandle(async ({ interactive, richTooltip, width, ...props }) => {
-    const [{ mountReactive }, { default: StatusStrip }, { createRawSnippet }] = await Promise.all([
-      import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
-      import("/src/lib/components/StatusStrip.svelte"),
-      import("/node_modules/.vite/deps/svelte.js"),
-    ]);
-    document.body.replaceChildren();
-    const before = document.createElement("button");
-    before.textContent = "Before";
-    const host = document.createElement("div");
-    host.dataset.testid = "host";
-    if (width !== undefined) host.style.width = `${width}px`;
-    const after = document.createElement("button");
-    after.textContent = "After";
-    document.body.append(before, host, after);
-    const record = window as unknown as { selects: [string, number][] };
-    record.selects = [];
-    return mountReactive(StatusStrip, host, {
-      ...props,
-      onselect: interactive
-        ? (key: string, index: number) => record.selects.push([key, index])
-        : undefined,
-      tooltip: richTooltip
-        ? createRawSnippet((cell: () => StatusStripCell, index: () => number) => ({
-            render: () => `<span data-testid="rich">${cell().label} at ${index()}</span>`,
-          }))
-        : undefined,
-    });
-  }, options);
+  return page.evaluateHandle(
+    async ({ interactive, richTooltip, width, scroll, dir, layout, ...props }) => {
+      const [{ mountReactive }, { default: StatusStrip }, { createRawSnippet }] = await Promise.all(
+        [
+          import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
+          import("/src/lib/components/StatusStrip.svelte"),
+          import("/node_modules/.vite/deps/svelte.js"),
+        ],
+      );
+      if (layout) {
+        document.body.innerHTML = layout;
+      } else {
+        const before = document.createElement("button");
+        before.textContent = "Before";
+        const host = document.createElement("div");
+        host.dataset.testid = "host";
+        const after = document.createElement("button");
+        after.textContent = "After";
+        document.body.replaceChildren(before, host, after);
+      }
+      const host = document.querySelector<HTMLElement>('[data-testid="host"]')!;
+      if (width !== undefined) host.style.width = `${width}px`;
+      if (scroll) host.style.overflow = "auto";
+      if (dir) host.dir = dir;
+      const record = window as unknown as { selects: [string, number][] };
+      record.selects = [];
+      return mountReactive(StatusStrip, host, {
+        ...props,
+        onselect: interactive
+          ? (key: string, index: number) => record.selects.push([key, index])
+          : undefined,
+        tooltip: richTooltip
+          ? createRawSnippet((cell: () => StatusStripCell, index: () => number) => ({
+              render: () => `<span data-testid="rich">${cell().label} at ${index()}</span>`,
+            }))
+          : undefined,
+      });
+    },
+    options,
+  );
 }
 
 const selects = (page: Page) =>
   page.evaluate(() => (window as unknown as { selects: [string, number][] }).selects);
 
-test("an interactive strip is one Tab stop that starts on the now cell", async ({ page }) => {
+const focusedCells = (page: Page) =>
+  page.evaluate(() => {
+    const active = document.activeElement;
+    return active?.matches("button.kit-status-strip__cell")
+      ? active.getAttribute("aria-label")
+      : null;
+  });
+
+test("an interactive strip is one Tab stop on the now cell, else the newest", async ({ page }) => {
   await mountStrip(page, { cells: runs(5), nowIndex: 2, ariaLabel: "Runs", interactive: true });
   await page.getByRole("button", { name: "Before" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Run 2: passed" })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "After" })).toBeFocused();
-});
 
-test("without a now cell the newest cell takes the Tab stop", async ({ page }) => {
   await mountStrip(page, { cells: runs(5), ariaLabel: "Runs", interactive: true });
   await page.getByRole("button", { name: "Before" }).focus();
   await page.keyboard.press("Tab");
@@ -113,44 +148,19 @@ test("Enter, Space and click each select a cell once", async ({ page }) => {
   ]);
 });
 
-test("a removed focused cell hands the Tab stop back to the now cell", async ({ page }) => {
-  const fixture = await mountStrip(page, {
-    cells: runs(5),
-    nowIndex: 2,
-    ariaLabel: "Runs",
-    interactive: true,
-  });
-  await page.getByRole("button", { name: "Run 0: passed" }).focus();
-  await fixture.evaluate((strip, cells) => strip.update({ cells }), runs(5).slice(1));
-  await page.getByRole("button", { name: "Before" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Run 3: failed" })).toBeFocused();
-});
-
-test("the demo readout shows the last selected cell", async ({ page }) => {
+test("the demo readout shows the last selected cell, and the plain demo is a picture", async ({
+  page,
+}) => {
   const strip = page.getByTestId("status-strip-interactive");
   await strip.getByRole("button", { name: "Run 20 · passed" }).focus();
   await page.keyboard.press("Home");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("status-strip-event")).toHaveText("run-0 (index 0)");
-});
-
-test("the demo strip without onselect is a labelled picture", async ({ page }) => {
   await expect(
     page
       .getByTestId("status-strip-runs")
       .getByRole("img", { name: "Last 20 runs: 17 passed, 2 failed, 1 skipped" }),
   ).toBeVisible();
-});
-
-test("the narrow demo keeps all 90 bars inside its box", async ({ page }) => {
-  const box = page.getByTestId("status-strip-narrow");
-  const host = await box.boundingBox();
-  const rects = await box
-    .locator(".kit-status-strip__cell")
-    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().right));
-  expect(rects).toHaveLength(90);
-  for (const right of rects) expect(right).toBeLessThanOrEqual(host!.x + host!.width + 0.5);
 });
 
 test("focus shows a rich tooltip when one is given", async ({ page }) => {
@@ -167,6 +177,15 @@ test("focus shows a rich tooltip when one is given", async ({ page }) => {
   await expect(tip.getByTestId("rich")).toHaveText("Run 2: passed at 2");
   const id = await tip.getAttribute("id");
   await expect(cell).toHaveAttribute("aria-describedby", id!);
+});
+
+test("a plain tooltip does not repeat the cell name as its description", async ({ page }) => {
+  await mountStrip(page, { cells: runs(5), nowIndex: 2, ariaLabel: "Runs", interactive: true });
+  const cell = page.getByRole("button", { name: "Run 2: passed" });
+  await cell.focus();
+  await expect(page.getByRole("tooltip")).toHaveText("Run 2: passed");
+  await expect(cell).toHaveAccessibleName("Run 2: passed");
+  await expect(cell).toHaveAccessibleDescription("");
 });
 
 test("hovering a passive cell shows its plain label", async ({ page }) => {
@@ -226,189 +245,6 @@ test("a bar fills from the bottom to its value", async ({ page }) => {
   await expect(cells.nth(1).locator(".kit-status-strip__fill")).toHaveCount(0);
 });
 
-test("a 90-bar strip in a narrow container stays within it", async ({ page }) => {
-  await mountStrip(page, {
-    cells: Array.from({ length: 90 }, (_, i) => ({
-      key: `day-${i}`,
-      tone: "success" as const,
-      label: `Day ${i}`,
-    })),
-    variant: "bars",
-    ariaLabel: "90 days",
-    width: 360,
-  });
-  const host = await page.getByTestId("host").boundingBox();
-  const rights = await page
-    .locator(".kit-status-strip__cell")
-    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect()));
-  expect(rights).toHaveLength(90);
-  for (const rect of rights) {
-    expect(rect.width).toBeGreaterThan(0);
-    expect(rect.right).toBeLessThanOrEqual(host!.x + host!.width + 0.5);
-  }
-});
-
-test("cells keep their full width when the container has room", async ({ page }) => {
-  const slot = page
-    .getByTestId("status-strip-interactive")
-    .locator(".kit-status-strip__cell")
-    .first();
-  const bar = page.getByTestId("status-strip-bars").locator(".kit-status-strip__cell").first();
-  expect((await slot.boundingBox())!.width).toBe(10);
-  expect((await bar.boundingBox())!.width).toBe(6);
-});
-
-test("at 640px the 90-bar strip shrinks inside its card", async ({ page }) => {
-  await page.setViewportSize({ width: 640, height: 900 });
-  const strip = page.getByTestId("status-strip-bars").locator(".kit-status-strip");
-  const card = page
-    .getByTestId("status-strip-bars")
-    .locator("xpath=ancestor::*[contains(@class,'demo-section__canvas')]");
-  const [stripBox, cardBox] = await Promise.all([strip.boundingBox(), card.boundingBox()]);
-  expect(stripBox!.x + stripBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
-});
-
-const ninetyDays = (pending = false): StatusStripCell[] =>
-  Array.from({ length: 90 }, (_, i) => ({
-    key: `day-${i}`,
-    tone: pending ? ("muted" as const) : ("success" as const),
-    label: `Day ${i}`,
-    pending,
-  }));
-
-/** Every cell sits inside the host, has width, and is the button the
- * pointer reaches at its center. */
-async function expectCellsFit(page: Page) {
-  const result = await page.getByTestId("host").evaluate((host) => {
-    const box = host.getBoundingClientRect();
-    const buttons = [...host.querySelectorAll<HTMLElement>("button.kit-status-strip__cell")];
-    return {
-      host: { left: box.left, right: box.right },
-      cells: buttons.map((button) => {
-        const rect = button.getBoundingClientRect();
-        const item = button.closest(".kit-status-strip__item")!.getBoundingClientRect();
-        const hit = document
-          .elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
-          ?.closest("button");
-        return {
-          left: rect.left,
-          right: rect.right,
-          width: rect.width,
-          itemWidth: item.width,
-          reached: hit === button,
-        };
-      }),
-      now: host.querySelector(".kit-status-strip__now")?.getBoundingClientRect().toJSON(),
-    };
-  });
-  expect(result.cells).toHaveLength(90);
-  for (const cell of result.cells) {
-    expect(cell.width).toBeGreaterThan(0);
-    expect(cell.width).toBeLessThanOrEqual(cell.itemWidth + 0.01);
-    expect(cell.left).toBeGreaterThanOrEqual(result.host.left - 0.5);
-    expect(cell.right).toBeLessThanOrEqual(result.host.right + 0.5);
-    expect(cell.reached).toBe(true);
-  }
-  return result;
-}
-
-for (const width of [240, 150]) {
-  test(`90 bars fit a ${width}px host, each visible and reachable`, async ({ page }) => {
-    await mountStrip(page, {
-      cells: ninetyDays(),
-      variant: "bars",
-      nowIndex: 89,
-      ariaLabel: "90 days",
-      interactive: true,
-      width,
-    });
-    const { host, now } = await expectCellsFit(page);
-    expect(now!.width).toBeGreaterThan(0);
-    expect(now!.right).toBeLessThanOrEqual(host.right + 0.5);
-  });
-}
-
-test("90 pending slots fit a 280px host without the outline widening them", async ({ page }) => {
-  await mountStrip(page, {
-    cells: ninetyDays(true),
-    variant: "slots",
-    ariaLabel: "90 check-ins",
-    interactive: true,
-    width: 280,
-  });
-  await expectCellsFit(page);
-});
-
-/** Mount `count` default slots into the element marked `data-testid="host"`
- * in `layout`, and return the strip's and every cell's rendered width. */
-async function slotWidthsIn(page: Page, layout: string, count = 20) {
-  return page.evaluate(
-    async ({ layout, count }) => {
-      const [{ mountReactive }, { default: StatusStrip }] = await Promise.all([
-        import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
-        import("/src/lib/components/StatusStrip.svelte"),
-      ]);
-      document.body.innerHTML = layout;
-      const host = document.querySelector<HTMLElement>('[data-testid="host"]')!;
-      mountReactive(StatusStrip, host, {
-        cells: Array.from({ length: count }, (_, i) => ({
-          key: `run-${i}`,
-          tone: "success" as const,
-          label: `Run ${i}`,
-        })),
-        variant: "slots" as const,
-        ariaLabel: "Runs",
-      });
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-      const cells = [...host.querySelectorAll(".kit-status-strip__cell")];
-      return {
-        strip: host.querySelector(".kit-status-strip")!.getBoundingClientRect().width,
-        host: host.getBoundingClientRect().width,
-        cells: cells.map((cell) => cell.getBoundingClientRect().width),
-      };
-    },
-    { layout, count },
-  );
-}
-
-// 20 slots at 10px with 2px gaps.
-const FULL_SLOTS = 20 * 10 + 19 * 2;
-
-test("20 slots keep their full size in an auto-width flex item", async ({ page }) => {
-  const sizes = await slotWidthsIn(
-    page,
-    `<div style="display:flex;gap:8px;width:900px"><span>Job</span><div data-testid="host"></div></div>`,
-  );
-  expect(sizes.cells).toEqual(Array(20).fill(10));
-  expect(sizes.strip).toBe(FULL_SLOTS);
-  expect(sizes.host).toBe(FULL_SLOTS);
-});
-
-test("20 slots keep their full size in an auto-layout table cell", async ({ page }) => {
-  const sizes = await slotWidthsIn(
-    page,
-    `<table><tr><td>Job</td><td data-testid="host"></td></tr></table>`,
-  );
-  expect(sizes.cells).toEqual(Array(20).fill(10));
-  expect(sizes.strip).toBe(FULL_SLOTS);
-});
-
-test("an auto-width flex item still shrinks the strip in a narrow row", async ({ page }) => {
-  const sizes = await slotWidthsIn(
-    page,
-    `<div style="display:flex;gap:8px;width:150px"><span data-testid="name">Job</span><div data-testid="host"></div></div>`,
-  );
-  const name = await page.getByTestId("name").boundingBox();
-  const row = 150 - 8 - name!.width;
-  expect(sizes.host).toBeLessThanOrEqual(row + 0.5);
-  expect(sizes.strip).toBeLessThanOrEqual(sizes.host + 0.5);
-  for (const width of sizes.cells) {
-    expect(width).toBeGreaterThanOrEqual(1);
-    expect(width).toBeLessThan(10);
-  }
-});
-
 test("a zero-uptime bar has no fill but looks different from missing data", async ({ page }) => {
   await mountStrip(page, {
     cells: [
@@ -424,11 +260,317 @@ test("a zero-uptime bar has no fill but looks different from missing data", asyn
   expect(down.equals(missing)).toBe(false);
 });
 
-test("a plain tooltip does not repeat the cell name as its description", async ({ page }) => {
-  await mountStrip(page, { cells: runs(5), nowIndex: 2, ariaLabel: "Runs", interactive: true });
-  const cell = page.getByRole("button", { name: "Run 2: passed" });
-  await cell.focus();
-  await expect(page.getByRole("tooltip")).toHaveText("Run 2: passed");
-  await expect(cell).toHaveAccessibleName("Run 2: passed");
-  await expect(cell).toHaveAccessibleDescription("");
+// Each row mounts a strip in a host that scrolls its overflow (or flush to
+// the page edge) and checks the strip adds no scroll, every cell sits inside
+// the host with at least 1px, and the pointer reaches each cell.
+const SIZING: {
+  name: string;
+  options: MountOptions;
+  /** Exact cell width the row must keep. */
+  cellWidth?: number;
+  /** Viewport width; the strip is mounted flush to the page edge. */
+  viewport?: number;
+}[] = [
+  { name: "90 bars in 360px", options: { cells: days(90), ariaLabel: "Days", width: 360 } },
+  {
+    name: "90 bars in 240px",
+    options: { cells: days(90), ariaLabel: "Days", width: 240, nowIndex: 89, interactive: true },
+  },
+  {
+    name: "90 bars in 150px",
+    options: { cells: days(90), ariaLabel: "Days", width: 150, nowIndex: 89, interactive: true },
+  },
+  {
+    name: "90 pending slots in 280px",
+    options: {
+      cells: days(90, true),
+      variant: "slots",
+      ariaLabel: "Check-ins",
+      width: 280,
+      interactive: true,
+    },
+  },
+  {
+    name: "20 slots in exactly their full 238px",
+    options: {
+      cells: runs(20),
+      variant: "slots",
+      ariaLabel: "Runs",
+      width: 238,
+      interactive: true,
+    },
+    cellWidth: 10,
+  },
+  {
+    name: "90 bars in exactly 90px",
+    options: { cells: days(90), ariaLabel: "Days", width: 90, nowIndex: 89, interactive: true },
+    cellWidth: 1,
+  },
+  {
+    name: "1 slot",
+    options: { cells: runs(1), variant: "slots", ariaLabel: "Runs", width: 100, interactive: true },
+    cellWidth: 10,
+  },
+  { name: "0 cells", options: { cells: [], ariaLabel: "Runs", width: 100 } },
+  {
+    name: "90 bars flush to a 300px page",
+    options: {
+      cells: days(90),
+      ariaLabel: "Days",
+      nowIndex: 89,
+      interactive: true,
+      layout: `<style>body{margin:0}</style><div data-testid="host"></div>`,
+    },
+    viewport: 300,
+  },
+];
+
+for (const row of SIZING) {
+  test(`sizing: ${row.name} stays inside its box without adding scroll`, async ({ page }) => {
+    if (row.viewport) await page.setViewportSize({ width: row.viewport, height: 600 });
+    await mountStrip(page, { ...row.options, scroll: !row.viewport });
+    if (row.options.interactive) {
+      // The last cell keeps its focus ring inside the box too.
+      await page.getByRole("button", { name: row.options.cells.at(-1)!.label }).focus();
+      await page.keyboard.press("End");
+    }
+    const result = await page.getByTestId("host").evaluate((host) => {
+      const box = host.getBoundingClientRect();
+      const cells = [...host.querySelectorAll<HTMLElement>(".kit-status-strip__cell")];
+      return {
+        left: box.left,
+        right: box.right,
+        scroll: host.scrollWidth - host.clientWidth,
+        page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        now: host.querySelector(".kit-status-strip__now")?.getBoundingClientRect().toJSON(),
+        cells: cells.map((cell) => {
+          const rect = cell.getBoundingClientRect();
+          // Some whole-pixel point, as a mouse gives, lands on the cell.
+          // Chromium hit-tests pixel-snapped boxes, so a fractional center
+          // can land on a neighbouring 1px cell.
+          let reached = false;
+          for (let x = Math.floor(rect.left); x < rect.right && !reached; x++) {
+            const hit = document.elementFromPoint(x, rect.top + rect.height / 2);
+            reached = hit?.closest(".kit-status-strip__cell") === cell;
+          }
+          return { left: rect.left, right: rect.right, width: rect.width, reached };
+        }),
+      };
+    });
+    expect(result.cells).toHaveLength(row.options.cells.length);
+    expect(result.scroll).toBeLessThanOrEqual(0);
+    expect(result.page).toBeLessThanOrEqual(0);
+    for (const cell of result.cells) {
+      expect(cell.width).toBeGreaterThanOrEqual(1 - 0.01);
+      if (row.cellWidth !== undefined) expect(cell.width).toBeCloseTo(row.cellWidth, 1);
+      expect(cell.left).toBeGreaterThanOrEqual(result.left - 0.5);
+      expect(cell.right).toBeLessThanOrEqual(result.right + 0.5);
+      expect(cell.reached).toBe(true);
+    }
+    if (result.now) {
+      expect(result.now.width).toBeGreaterThan(0);
+      expect(result.now.right).toBeLessThanOrEqual(result.right + 0.5);
+    }
+  });
+}
+
+test("at 640px the 90-bar demo strip shrinks inside its card", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  const strip = page.getByTestId("status-strip-bars").locator(".kit-status-strip");
+  const card = page
+    .getByTestId("status-strip-bars")
+    .locator("xpath=ancestor::*[contains(@class,'demo-section__canvas')]");
+  const [stripBox, cardBox] = await Promise.all([strip.boundingBox(), card.boundingBox()]);
+  expect(stripBox!.x + stripBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
+});
+
+// 20 slots at 10px with 2px gaps.
+const FULL_SLOTS = 20 * 10 + 19 * 2;
+
+// A box sized from its content gets the strip's full size when it has room.
+const INTRINSIC: {
+  name: string;
+  layout: string;
+  variant: "bars" | "slots";
+  strip?: number;
+  cellWidth?: number;
+  /** Width of the row holding a 900px-or-narrower flex item. */
+  narrowRow?: number;
+}[] = [
+  {
+    name: "an auto-width flex item",
+    layout: `<div style="display:flex;gap:8px;width:900px"><span>Job</span><div data-testid="host"></div></div>`,
+    variant: "slots",
+    strip: FULL_SLOTS,
+    cellWidth: 10,
+  },
+  {
+    name: "an auto-layout table cell",
+    layout: `<table><tr><td>Job</td><td data-testid="host"></td></tr></table>`,
+    variant: "slots",
+    strip: FULL_SLOTS,
+    cellWidth: 10,
+  },
+  {
+    name: "a narrow flex row",
+    layout: `<div style="display:flex;gap:8px;width:150px"><span data-testid="name">Job</span><div data-testid="host"></div></div>`,
+    variant: "slots",
+    narrowRow: 150,
+  },
+  {
+    name: "an auto-width flex item of bars",
+    layout: `<div style="display:flex;gap:8px;width:900px"><span>Job</span><div data-testid="host"></div></div>`,
+    variant: "bars",
+    cellWidth: 6,
+  },
+];
+
+for (const row of INTRINSIC) {
+  test(`intrinsic: 20 ${row.variant} in ${row.name}`, async ({ page }) => {
+    await mountStrip(page, {
+      cells: runs(20),
+      variant: row.variant,
+      ariaLabel: "Runs",
+      layout: row.layout,
+    });
+    const sizes = await page.getByTestId("host").evaluate((host) => ({
+      host: host.getBoundingClientRect().width,
+      strip: host.querySelector(".kit-status-strip")!.getBoundingClientRect().width,
+      cells: [...host.querySelectorAll(".kit-status-strip__cell")].map(
+        (cell) => cell.getBoundingClientRect().width,
+      ),
+    }));
+    expect(sizes.cells).toHaveLength(20);
+    if (row.strip !== undefined) expect(sizes.strip).toBe(row.strip);
+    if (row.cellWidth !== undefined) expect(sizes.cells).toEqual(Array(20).fill(row.cellWidth));
+    if (row.narrowRow !== undefined) {
+      const name = await page.getByTestId("name").boundingBox();
+      expect(sizes.host).toBeLessThanOrEqual(row.narrowRow - 8 - name!.width + 0.5);
+      expect(sizes.strip).toBeLessThanOrEqual(sizes.host + 0.5);
+      for (const width of sizes.cells) {
+        expect(width).toBeGreaterThanOrEqual(1);
+        expect(width).toBeLessThan(10);
+      }
+    }
+  });
+}
+
+test("in a right-to-left page the oldest cell stays on the left", async ({ page }) => {
+  await mountStrip(page, {
+    cells: runs(5),
+    nowIndex: 2,
+    ariaLabel: "Runs",
+    interactive: true,
+    startLabel: "Oldest",
+    endLabel: "Newest",
+    summary: "4 passed",
+    dir: "rtl",
+  });
+  const x = (name: string) =>
+    page
+      .getByRole("button", { name })
+      .boundingBox()
+      .then((box) => box!.x);
+  expect(await x("Run 0: passed")).toBeLessThan(await x("Run 1: passed"));
+  const start = await page.locator(".kit-status-strip__start").boundingBox();
+  const end = await page.locator(".kit-status-strip__end").boundingBox();
+  expect(start!.x).toBeLessThan(end!.x);
+
+  // ArrowRight moves to the cell on the right, the next newer one.
+  const from = await x("Run 2: passed");
+  await page.getByRole("button", { name: "Run 2: passed" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("button", { name: "Run 3: failed" })).toBeFocused();
+  expect(await x("Run 3: failed")).toBeGreaterThan(from);
+
+  // Text keeps the caller's direction.
+  const direction = (locator: ReturnType<Page["locator"]>) =>
+    locator.evaluate((el) => getComputedStyle(el).direction);
+  await expect(page.getByRole("tooltip")).toHaveText("Run 3: failed");
+  expect(await direction(page.getByRole("tooltip"))).toBe("rtl");
+  expect(await direction(page.locator(".kit-status-strip__summary"))).toBe("rtl");
+});
+
+test("removing the focused cell keeps focus on its neighbour", async ({ page }) => {
+  const strip = await mountStrip(page, {
+    cells: runs(5),
+    nowIndex: 2,
+    ariaLabel: "Runs",
+    interactive: true,
+  });
+  // The window slides past a focused cell that stays: focus stays on it.
+  await page.getByRole("button", { name: "Run 2: passed" }).focus();
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(6).slice(1));
+  await expect(page.getByRole("button", { name: "Run 2: passed" })).toBeFocused();
+
+  // The window slides past the focused oldest cell: its neighbour takes focus.
+  await page.getByRole("button", { name: "Run 1: passed" }).focus();
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(7).slice(2));
+  await expect(page.getByRole("button", { name: "Run 2: passed" })).toBeFocused();
+
+  // The newest cell leaves: focus moves to the one before it.
+  await page.getByRole("button", { name: "Run 6: passed" }).focus();
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(6).slice(2));
+  await expect(page.getByRole("button", { name: "Run 5: passed" })).toBeFocused();
+
+  // The one Tab stop follows focus.
+  await page.getByRole("button", { name: "After" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByRole("button", { name: "Run 5: passed" })).toBeFocused();
+});
+
+test("removing a cell leaves focus the app put elsewhere alone", async ({ page }) => {
+  const strip = await mountStrip(page, {
+    cells: runs(5),
+    nowIndex: 2,
+    ariaLabel: "Runs",
+    interactive: true,
+  });
+  // The app moves focus in the same update that removes the focused cell.
+  await page.getByRole("button", { name: "Run 0: passed" }).focus();
+  await strip.evaluate((s, cells) => {
+    s.update({ cells });
+    [...document.querySelectorAll("button")].find((b) => b.textContent === "After")!.focus();
+  }, runs(5).slice(1));
+  await expect(page.getByRole("button", { name: "After" })).toBeFocused();
+
+  // Focus outside the strip stays where it is.
+  await page.getByRole("button", { name: "Before" }).focus();
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(5).slice(2));
+  await expect(page.getByRole("button", { name: "Before" })).toBeFocused();
+
+  // So does focus on the page itself, when it never was in the strip.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(5).slice(3));
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+  expect(await focusedCells(page)).toBeNull();
+});
+
+test("an empty selectable strip is a labelled image, not an empty list", async ({ page }) => {
+  await mountStrip(page, { cells: [], ariaLabel: "Runs", interactive: true });
+  await expect(page.getByTestId("host").getByRole("list")).toHaveCount(0);
+  await expect(page.getByTestId("host").getByRole("img", { name: "Runs" })).toBeAttached();
+});
+
+test.describe("touch", () => {
+  test.use({ hasTouch: true });
+
+  test("tapping a passive cell shows its plain or rich details", async ({ page }) => {
+    await mountStrip(page, { cells: runs(5), ariaLabel: "Runs" });
+    await page.locator(".kit-status-strip__cell").nth(3).tap();
+    await expect(page.getByRole("tooltip")).toHaveText("Run 3: failed");
+    // Tapping elsewhere hides it.
+    await page.touchscreen.tap(600, 400);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
+
+    await mountStrip(page, { cells: runs(5), ariaLabel: "Runs", richTooltip: true });
+    await page.locator(".kit-status-strip__cell").nth(1).tap();
+    await expect(page.getByRole("tooltip").getByTestId("rich")).toHaveText("Run 1: passed at 1");
+
+    // Still no Tab stop.
+    await page.getByRole("button", { name: "Before" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "After" })).toBeFocused();
+  });
 });

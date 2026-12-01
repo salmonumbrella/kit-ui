@@ -1,7 +1,7 @@
 # StatusStrip
 
-A row of small status cells, oldest on the left: one bar per day, or one
-square per run or expected check-in. The app passes the cells and picks every
+A row of small status cells, oldest on the left in any page direction: one
+bar per day, or one square per run or expected check-in. The app passes the cells and picks every
 tone; the strip draws, labels and wires them.
 
 Not to be confused with [`StatusBar`](status-bar.md), the fixed bottom bar of
@@ -74,30 +74,47 @@ color, and `empty` (no data) is the inset surface.
   buttons, each named by its `label` (a plain tooltip repeats the label on
   screen only, so it is not read twice), and adds one Tab stop: the last focused
   cell, else the `nowIndex` cell, else the newest. Left and Right move one
-  cell, Home and End jump to the ends; none of them select. Enter, Space or a
-  click calls `onselect(key, index)` once. The tooltip shows on hover and
-  focus.
+  cell that way on screen, Home and End jump to the ends; none of them
+  select. Enter, Space or a click calls `onselect(key, index)` once. The
+  tooltip shows on hover and focus. With no cells it is the image below.
+- When new `cells` remove the focused cell, focus moves to the cell now at
+  its place (or the newest), so keyboard users keep their place through a
+  refresh. Focus the app has moved elsewhere is left alone.
 - A strip without `onselect` is one image named `ariaLabel` plus `summary`
   ("Last 20 runs: 18 passed, 2 failed") and adds no Tab stop. Its per-cell
-  tooltips show on hover only. Pass `onselect` when keyboard users need to
-  reach single cells.
+  tooltips show on hover and, on a touch screen, on a tap; tapping elsewhere
+  hides them. Pass `onselect` when keyboard users need to reach single cells.
+  The tap relies on the browser's emulated hover after a tap, as Chromium
+  sends it; iOS Safari may keep a bubble open until the next tap (not
+  verified on a device).
 - The strip does not mark a selected cell; the app shows its own selection,
   for example in a drawer or a highlighted row.
 - Nothing animates, so reduced motion needs no special case.
 
+## Right-to-left pages
+
+Time runs left to right in every page, so the cells, the now line and the
+start and end captions keep their places, and Left and Right move the way
+they point. The captions and tooltips keep the page's text direction, which
+the strip reads from the `dir` attribute: a page that sets only the CSS
+`direction` gets the right layout but left-to-right caption text.
+
 ## Fitting the container
 
 The strip takes the width of its container, up to its full size (every cell
-at `cellWidth` plus 2px gaps). In a narrower container the cells shrink
-first, down to 1px; then the gaps shrink, down to none. So a strip of `n`
-cells is meant to stay inside any box at least `n` px wide, with every cell
-visible and clickable. The browser tests measure this for 90 bars in 240px
-and 150px boxes and 90 pending slots in a 280px box. Below `n` px the cells
-keep 1px and the strip overflows. The now line is never wider than its cell.
+at `cellWidth` plus 2px gaps between cells, none after the last). In a
+narrower container cells and gaps give up width evenly: the gaps keep 2px
+until the cells are almost that narrow, then both shrink together, down to
+1px cells and no gaps. So a strip of `n` cells stays inside any box at least
+`n` px wide, adds no scrolling to it, and keeps every cell visible and
+clickable. The browser tests measure this for 90 bars in 360, 240, 150 and
+90px boxes, 90 pending slots in 280px, 20 slots in exactly their 238px and a
+strip flush to the page edge. Below `n` px the cells keep 1px and the strip
+overflows. The now line is never wider than its cell.
 
 A box that takes its width from its content, such as an auto-width flex item
 or an auto-layout table cell, gets the strip's full size when there is room
 (20 slots: 238px) and needs no width of its own. In a row too narrow for that,
 such a box can still shrink to 1px per cell, and the strip shrinks with it.
-Choose a count and `cellWidth` that suit the space: 90 bars keep their gaps
-down to 268px, and 20 slots keep full size in 238px.
+Choose a count and `cellWidth` that suit the space: 90 bars keep 2px gaps
+down to 448px, and 20 slots keep full size in 238px.

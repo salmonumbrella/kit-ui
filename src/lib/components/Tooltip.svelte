@@ -198,9 +198,11 @@
   }
 
   // A `focusable` trigger does nothing when pressed, and a tap is the only
-  // way a touch user can open its tooltip.
-  function handlePointerDown(): void {
+  // way a touch user can open its tooltip. Neither does a picture marked
+  // `data-kit-tooltip-tap` (StatusStrip's passive cells).
+  function handlePointerDown(event: PointerEvent): void {
     if (focusable) return;
+    if (event.target instanceof Element && event.target.closest("[data-kit-tooltip-tap]")) return;
     pressed = true;
     hide(true);
   }

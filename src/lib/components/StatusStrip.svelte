@@ -72,6 +72,25 @@
     return cells.at(-1)?.key ?? null;
   });
 
+  // A refresh that removes the focused cell drops focus to the page. Before
+  // the DOM changes, note which cell had focus; after, focus the one now at
+  // its place, unless the app has already moved focus somewhere.
+  let focusedIndex = -1;
+  const cellButtons = () =>
+    listEl ? [...listEl.querySelectorAll<HTMLButtonElement>("button.kit-status-strip__cell")] : [];
+  $effect.pre(() => {
+    void cells;
+    const active = document.activeElement;
+    focusedIndex = active instanceof HTMLButtonElement ? cellButtons().indexOf(active) : -1;
+  });
+  $effect(() => {
+    void cells;
+    const active = document.activeElement;
+    if (focusedIndex < 0 || (active && active !== document.body)) return;
+    const buttons = cellButtons();
+    buttons[Math.min(focusedIndex, buttons.length - 1)]?.focus({ preventScroll: true });
+  });
+
   function fillHeight(cell: StatusStripCell): number {
     if (cell.pending) return 0;
     return variant === "bars" ? stripFill(cell.value, stripHeight) : stripHeight;
@@ -91,8 +110,8 @@
   }
 
   function handleKeydown(event: KeyboardEvent, index: number): void {
-    if (!listEl || event.altKey || event.ctrlKey || event.metaKey) return;
-    const buttons = listEl.querySelectorAll<HTMLButtonElement>("button.kit-status-strip__cell");
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const buttons = cellButtons();
     const target = statusStripKeyTarget(event.key, index, buttons.length);
     if (target === null) return;
     event.preventDefault();
@@ -130,7 +149,7 @@
   style:--kit-status-strip-height="{stripHeight}px"
   style:--kit-status-strip-count={cells.length}
 >
-  {#if onselect}
+  {#if onselect && cells.length > 0}
     <!-- svelte-ignore a11y_no_redundant_roles -->
     <!-- Safari drops list semantics from a list without bullets. -->
     <ul class="kit-status-strip__cells" role="list" aria-label={name} bind:this={listEl}>
@@ -142,7 +161,7 @@
             {@render plainTip(cell)}
           {/if}
         {/snippet}
-        <li class="kit-status-strip__item">
+        <li class="kit-status-strip__item" style:grid-column={2 * index + 1}>
           <Tooltip content={tip}>
             <button
               type="button"
@@ -167,11 +186,13 @@
         {#snippet rich()}
           {@render tooltip?.(cell, index)}
         {/snippet}
-        <div class="kit-status-strip__item">
+        <div class="kit-status-strip__item" style:grid-column={2 * index + 1}>
           <Tooltip text={cell.label} content={tooltip ? rich : undefined}>
+            <!-- A tap on a cell of this picture shows its details. -->
             <span
               class={cellClass(cell)}
               data-kit-tone={TONED.has(cell.tone) ? cell.tone : undefined}
+              data-kit-tooltip-tap
             >
               {@render fill(cell)}
             </span>
@@ -202,10 +223,8 @@
   }
 
   /* Full size is every cell at cellWidth plus the gaps. The strip takes its
-     container's width up to that, and in a box sized from its content
-     (an auto-width flex item or table cell) it asks for exactly that. A
-     narrower container shrinks the cells first, then the gaps, so the strip
-     fits any box at least one pixel per cell wide. */
+     container's width up to that, and in a box sized from its content (an
+     auto-width flex item or table cell) it asks for exactly that. */
   .kit-status-strip--sized {
     max-width: calc(
       var(--kit-status-strip-count) * var(--kit-status-strip-cell) +
@@ -213,34 +232,21 @@
     );
   }
 
-  /* Each cell sits in a column that also holds the gap after it, so the
-     row's natural width is every cell plus its gap and its narrowest is
-     1px per cell. The gap is --space-1 while the cell can keep 1px, then
-     whatever is left of the column. The row reaches one gap past the strip,
-     so the last cell's gap falls outside it. */
+  /* Cell and gap tracks alternate, and each item sits on a cell track, so
+     the row is exactly the strip: no gap after the last cell. A narrower
+     container shrinks every track evenly until a gap or cell reaches its
+     limit, down to 1px cells and no gaps. The axis is always oldest-left;
+     text keeps the page's direction (below). */
   .kit-status-strip__cells {
-    --kit-status-strip-gap: clamp(0px, calc(100% - 1px), var(--space-1));
     display: grid;
-    grid-auto-columns: minmax(1px, calc(var(--kit-status-strip-cell) + var(--space-1)));
-    grid-auto-flow: column;
+    grid-auto-columns: minmax(1px, var(--kit-status-strip-cell)) minmax(0, var(--space-1));
     height: var(--kit-status-strip-height);
     min-width: 0;
     margin: 0;
-    /* The gap after the last cell, which a percentage of the strip's width
-       gives: the same width a column's gap takes. */
-    margin-inline-end: calc(
-      -1 *
-        clamp(
-          0px,
-          calc(
-            (100% - var(--kit-status-strip-count) * 1px) / max(var(--kit-status-strip-count) - 1, 1)
-          ),
-          var(--space-1)
-        )
-    );
     /* Room for the now line, which reaches past the cells. */
     padding: var(--space-1) 0;
     box-sizing: content-box;
+    direction: ltr;
     list-style: none;
   }
 
@@ -249,8 +255,6 @@
     display: flex;
     min-width: 0;
     height: 100%;
-    padding-inline-end: var(--kit-status-strip-gap);
-    box-sizing: border-box;
   }
 
   .kit-status-strip__item > :global(.kit-tooltip-trigger) {
@@ -334,10 +338,10 @@
     position: absolute;
     top: calc(-1 * var(--space-1));
     bottom: calc(-1 * var(--space-1));
-    /* Centered on the cell, which is the column less its gap. */
-    inset-inline: 0 var(--kit-status-strip-gap);
-    /* No wider than its cell, so the line on an end cell stays in the row. */
-    width: min(2px, calc(100% - var(--kit-status-strip-gap)));
+    /* Centered on the cell and no wider than it, so the line on an end
+       cell stays in the row. */
+    inset-inline: 0;
+    width: min(2px, 100%);
     margin-inline: auto;
     border-radius: 1px;
     background: var(--text-primary);
@@ -348,9 +352,14 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     gap: var(--space-4);
+    direction: ltr;
     color: var(--text-muted);
     font-size: var(--font-size-2xs);
     line-height: 1.3;
+  }
+
+  .kit-status-strip__start {
+    text-align: left;
   }
 
   .kit-status-strip__summary {
@@ -359,5 +368,11 @@
 
   .kit-status-strip__end {
     text-align: right;
+  }
+
+  /* Captions and tooltips read in the page's direction. */
+  .kit-status-strip:dir(rtl) .kit-status-strip__labels > span,
+  .kit-status-strip:dir(rtl) :global([role="tooltip"]) {
+    direction: rtl;
   }
 </style>
