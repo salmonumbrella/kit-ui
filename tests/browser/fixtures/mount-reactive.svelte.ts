@@ -9,6 +9,8 @@ export function mountReactive<Props extends object>(
   mount(component, { target: host, props });
   return {
     host,
+    /** The live props, for changing a value in place. */
+    props,
     update: (next: Partial<Props>) => Object.assign(props, next),
   };
 }

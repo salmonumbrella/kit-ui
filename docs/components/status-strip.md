@@ -1,8 +1,8 @@
 # StatusStrip
 
 A row of small status cells, oldest on the left in any page direction: one
-bar per day, or one square per run or expected check-in. The app passes the cells and picks every
-tone; the strip draws, labels and wires them.
+bar per day, or one square per run or expected check-in. The app passes the
+cells and picks every tone; the strip draws, labels and wires them.
 
 Not to be confused with [`StatusBar`](status-bar.md), the fixed bottom bar of
 an app window.

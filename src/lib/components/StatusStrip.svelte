@@ -74,17 +74,19 @@
 
   // A refresh that removes the focused cell drops focus to the page. Before
   // the DOM changes, note which cell had focus; after, focus the one now at
-  // its place, unless the app has already moved focus somewhere.
+  // its place, unless the app has already moved focus somewhere. Reading
+  // every key catches an app that changes its `$state` array in place.
   let focusedIndex = -1;
   const cellButtons = () =>
     listEl ? [...listEl.querySelectorAll<HTMLButtonElement>("button.kit-status-strip__cell")] : [];
+  const cellKeys = () => cells.map((cell) => cell.key);
   $effect.pre(() => {
-    void cells;
+    cellKeys();
     const active = document.activeElement;
     focusedIndex = active instanceof HTMLButtonElement ? cellButtons().indexOf(active) : -1;
   });
   $effect(() => {
-    void cells;
+    cellKeys();
     const active = document.activeElement;
     if (focusedIndex < 0 || (active && active !== document.body)) return;
     const buttons = cellButtons();

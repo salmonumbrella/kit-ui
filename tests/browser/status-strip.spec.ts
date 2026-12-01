@@ -547,6 +547,62 @@ test("removing a cell leaves focus the app put elsewhere alone", async ({ page }
   expect(await focusedCells(page)).toBeNull();
 });
 
+test("changing the cells in place keeps focus like replacing them", async ({ page }) => {
+  const strip = await mountStrip(page, {
+    cells: runs(5),
+    nowIndex: 2,
+    ariaLabel: "Runs",
+    interactive: true,
+  });
+  // A focused cell that stays keeps focus.
+  await page.getByRole("button", { name: "Run 2: passed" }).focus();
+  await strip.evaluate((s) => s.props.cells.shift());
+  await expect(page.getByRole("button", { name: "Run 2: passed" })).toBeFocused();
+
+  // Removing the focused oldest cell moves focus to its neighbour.
+  await page.getByRole("button", { name: "Run 1: passed" }).focus();
+  await strip.evaluate((s) => s.props.cells.shift());
+  await expect(page.getByRole("button", { name: "Run 2: passed" })).toBeFocused();
+
+  // So does removing it with splice, and adding a cell in the same change.
+  await page.getByRole("button", { name: "Run 4: passed" }).focus();
+  await strip.evaluate((s, cell) => s.props.cells.splice(2, 1, cell), {
+    key: "run-9",
+    tone: "success" as const,
+    label: "Run 9: passed",
+  });
+  await expect(page.getByRole("button", { name: "Run 9: passed" })).toBeFocused();
+
+  // Focus outside the strip stays where it is.
+  await page.getByRole("button", { name: "Before" }).focus();
+  await strip.evaluate((s) => s.props.cells.shift());
+  await expect(page.getByRole("button", { name: "Before" })).toBeFocused();
+});
+
+test("pressing a passive strip inside another tooltip's control hides that tooltip", async ({
+  page,
+}) => {
+  await page.evaluate(async (cells) => {
+    const [{ mountReactive }, { default: StripInTooltip }] = await Promise.all([
+      import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
+      import("/tests/browser/fixtures/StripInTooltip.svelte"),
+    ]);
+    const host = document.createElement("div");
+    document.body.replaceChildren(host);
+    mountReactive(StripInTooltip, host, { cells });
+  }, runs(5));
+  // Hovering a cell shows its own details.
+  await page.locator(".kit-status-strip__cell").nth(2).hover();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Run 2: passed" })).toBeVisible();
+  // Pressing it presses the row control, which hides the row's tooltip and
+  // keeps it hidden when the control takes focus.
+  await page.mouse.down();
+  await expect(page.getByTestId("row")).toBeFocused();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  await expect(page.getByRole("tooltip").filter({ hasText: "Open the service" })).toHaveCount(0);
+  await page.mouse.up();
+});
+
 test("an empty selectable strip is a labelled image, not an empty list", async ({ page }) => {
   await mountStrip(page, { cells: [], ariaLabel: "Runs", interactive: true });
   await expect(page.getByTestId("host").getByRole("list")).toHaveCount(0);
