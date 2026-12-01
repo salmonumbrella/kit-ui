@@ -340,6 +340,75 @@ test("90 pending slots fit a 280px host without the outline widening them", asyn
   await expectCellsFit(page);
 });
 
+/** Mount `count` default slots into the element marked `data-testid="host"`
+ * in `layout`, and return the strip's and every cell's rendered width. */
+async function slotWidthsIn(page: Page, layout: string, count = 20) {
+  return page.evaluate(
+    async ({ layout, count }) => {
+      const [{ mountReactive }, { default: StatusStrip }] = await Promise.all([
+        import("/tests/browser/fixtures/mount-reactive.svelte.ts"),
+        import("/src/lib/components/StatusStrip.svelte"),
+      ]);
+      document.body.innerHTML = layout;
+      const host = document.querySelector<HTMLElement>('[data-testid="host"]')!;
+      mountReactive(StatusStrip, host, {
+        cells: Array.from({ length: count }, (_, i) => ({
+          key: `run-${i}`,
+          tone: "success" as const,
+          label: `Run ${i}`,
+        })),
+        variant: "slots" as const,
+        ariaLabel: "Runs",
+      });
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+      const cells = [...host.querySelectorAll(".kit-status-strip__cell")];
+      return {
+        strip: host.querySelector(".kit-status-strip")!.getBoundingClientRect().width,
+        host: host.getBoundingClientRect().width,
+        cells: cells.map((cell) => cell.getBoundingClientRect().width),
+      };
+    },
+    { layout, count },
+  );
+}
+
+// 20 slots at 10px with 2px gaps.
+const FULL_SLOTS = 20 * 10 + 19 * 2;
+
+test("20 slots keep their full size in an auto-width flex item", async ({ page }) => {
+  const sizes = await slotWidthsIn(
+    page,
+    `<div style="display:flex;gap:8px;width:900px"><span>Job</span><div data-testid="host"></div></div>`,
+  );
+  expect(sizes.cells).toEqual(Array(20).fill(10));
+  expect(sizes.strip).toBe(FULL_SLOTS);
+  expect(sizes.host).toBe(FULL_SLOTS);
+});
+
+test("20 slots keep their full size in an auto-layout table cell", async ({ page }) => {
+  const sizes = await slotWidthsIn(
+    page,
+    `<table><tr><td>Job</td><td data-testid="host"></td></tr></table>`,
+  );
+  expect(sizes.cells).toEqual(Array(20).fill(10));
+  expect(sizes.strip).toBe(FULL_SLOTS);
+});
+
+test("an auto-width flex item still shrinks the strip in a narrow row", async ({ page }) => {
+  const sizes = await slotWidthsIn(
+    page,
+    `<div style="display:flex;gap:8px;width:150px"><span data-testid="name">Job</span><div data-testid="host"></div></div>`,
+  );
+  const name = await page.getByTestId("name").boundingBox();
+  const row = 150 - 8 - name!.width;
+  expect(sizes.host).toBeLessThanOrEqual(row + 0.5);
+  expect(sizes.strip).toBeLessThanOrEqual(sizes.host + 0.5);
+  for (const width of sizes.cells) {
+    expect(width).toBeGreaterThanOrEqual(1);
+    expect(width).toBeLessThan(10);
+  }
+});
+
 test("a zero-uptime bar has no fill but looks different from missing data", async ({ page }) => {
   await mountStrip(page, {
     cells: [

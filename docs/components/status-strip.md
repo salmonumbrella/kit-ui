@@ -95,6 +95,9 @@ visible and clickable. The browser tests measure this for 90 bars in 240px
 and 150px boxes and 90 pending slots in a 280px box. Below `n` px the cells
 keep 1px and the strip overflows. The now line is never wider than its cell.
 
-Inside a shrink-to-fit box, such as an auto-width flex item, give that box a
-width. Choose a count and `cellWidth` that suit the space: 90 bars keep their
-gaps down to 268px, and 20 slots keep full size in 238px.
+A box that takes its width from its content, such as an auto-width flex item
+or an auto-layout table cell, gets the strip's full size when there is room
+(20 slots: 238px) and needs no width of its own. In a row too narrow for that,
+such a box can still shrink to 1px per cell, and the strip shrinks with it.
+Choose a count and `cellWidth` that suit the space: 90 bars keep their gaps
+down to 268px, and 20 slots keep full size in 238px.

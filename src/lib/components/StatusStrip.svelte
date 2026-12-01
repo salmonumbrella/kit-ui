@@ -202,34 +202,42 @@
   }
 
   /* Full size is every cell at cellWidth plus the gaps. The strip takes its
-     container's width up to that. A narrower container shrinks the cells
-     first, then the gaps, so the strip fits any box at least one pixel per
-     cell wide. */
+     container's width up to that, and in a box sized from its content
+     (an auto-width flex item or table cell) it asks for exactly that. A
+     narrower container shrinks the cells first, then the gaps, so the strip
+     fits any box at least one pixel per cell wide. */
   .kit-status-strip--sized {
-    width: 100%;
-    max-width: min(
-      100%,
-      calc(
-        var(--kit-status-strip-count) * var(--kit-status-strip-cell) +
-          (var(--kit-status-strip-count) - 1) * var(--space-1)
-      )
+    max-width: calc(
+      var(--kit-status-strip-count) * var(--kit-status-strip-cell) +
+        (var(--kit-status-strip-count) - 1) * var(--space-1)
     );
   }
 
+  /* Each cell sits in a column that also holds the gap after it, so the
+     row's natural width is every cell plus its gap and its narrowest is
+     1px per cell. The gap is --space-1 while the cell can keep 1px, then
+     whatever is left of the column. The row reaches one gap past the strip,
+     so the last cell's gap falls outside it. */
   .kit-status-strip__cells {
-    display: flex;
-    /* --space-1 while every cell can keep 1px, then whatever room is left
-       between 1px cells, down to none. 100% is this row's width. */
-    gap: clamp(
-      0px,
-      calc(
-        (100% - var(--kit-status-strip-count) * 1px) / max(var(--kit-status-strip-count) - 1, 1)
-      ),
-      var(--space-1)
-    );
+    --kit-status-strip-gap: clamp(0px, calc(100% - 1px), var(--space-1));
+    display: grid;
+    grid-auto-columns: minmax(1px, calc(var(--kit-status-strip-cell) + var(--space-1)));
+    grid-auto-flow: column;
     height: var(--kit-status-strip-height);
     min-width: 0;
     margin: 0;
+    /* The gap after the last cell, which a percentage of the strip's width
+       gives: the same width a column's gap takes. */
+    margin-inline-end: calc(
+      -1 *
+        clamp(
+          0px,
+          calc(
+            (100% - var(--kit-status-strip-count) * 1px) / max(var(--kit-status-strip-count) - 1, 1)
+          ),
+          var(--space-1)
+        )
+    );
     /* Room for the now line, which reaches past the cells. */
     padding: var(--space-1) 0;
     box-sizing: content-box;
@@ -239,9 +247,10 @@
   .kit-status-strip__item {
     position: relative;
     display: flex;
-    flex: 0 1 var(--kit-status-strip-cell);
-    min-width: 1px;
+    min-width: 0;
     height: 100%;
+    padding-inline-end: var(--kit-status-strip-gap);
+    box-sizing: border-box;
   }
 
   .kit-status-strip__item > :global(.kit-tooltip-trigger) {
@@ -325,10 +334,11 @@
     position: absolute;
     top: calc(-1 * var(--space-1));
     bottom: calc(-1 * var(--space-1));
-    left: 50%;
+    /* Centered on the cell, which is the column less its gap. */
+    inset-inline: 0 var(--kit-status-strip-gap);
     /* No wider than its cell, so the line on an end cell stays in the row. */
-    width: min(2px, 100%);
-    transform: translateX(-50%);
+    width: min(2px, calc(100% - var(--kit-status-strip-gap)));
+    margin-inline: auto;
     border-radius: 1px;
     background: var(--text-primary);
     pointer-events: none;
