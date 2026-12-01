@@ -9,10 +9,13 @@ an app window.
 
 - `bars` — thin full-height bars (6×28 px by default). A bar fills from the
   bottom to its `value` (0..1); a missing value is a full bar, and any value
-  above zero keeps at least 1px.
+  above zero keeps at least 1px. A `value` of 0 draws no fill but a 1px ring
+  in the cell's tone, so a day fully down differs from an `empty` day (no
+  data).
 - `slots` — small uniform squares (10×12 px by default); `value` is ignored.
 - `pending` — expected but not yet due: a hollow cell with a dashed outline.
-  Meant for `slots`.
+  Meant for `slots`. The outline is drawn inside the cell, so it never makes
+  the cell wider.
 - `nowIndex` — draws a vertical line through that cell.
 
 ```svelte
@@ -68,7 +71,8 @@ color, and `empty` (no data) is the inset surface.
 ## Keyboard and screen readers
 
 - Only strips with `onselect` take keyboard focus. Such a strip is a list of
-  buttons, each named by its `label`, and adds one Tab stop: the last focused
+  buttons, each named by its `label` (a plain tooltip repeats the label on
+  screen only, so it is not read twice), and adds one Tab stop: the last focused
   cell, else the `nowIndex` cell, else the newest. Left and Right move one
   cell, Home and End jump to the ends; none of them select. Enter, Space or a
   click calls `onselect(key, index)` once. The tooltip shows on hover and
@@ -84,7 +88,13 @@ color, and `empty` (no data) is the inset surface.
 ## Fitting the container
 
 The strip takes the width of its container, up to its full size (every cell
-at `cellWidth` plus the gaps). Cells shrink to fit (down to 1px, with a 2px
-gap), so a strip never overflows or scrolls sideways. Inside a shrink-to-fit
-box, such as an auto-width flex item, give that box a width. Choose a count and `cellWidth` that suit the space: 90 bars fit in
-about 270px, 20 slots in about 240px at full size.
+at `cellWidth` plus 2px gaps). In a narrower container the cells shrink
+first, down to 1px; then the gaps shrink, down to none. So a strip of `n`
+cells is meant to stay inside any box at least `n` px wide, with every cell
+visible and clickable. The browser tests measure this for 90 bars in 240px
+and 150px boxes and 90 pending slots in a 280px box. Below `n` px the cells
+keep 1px and the strip overflows. The now line is never wider than its cell.
+
+Inside a shrink-to-fit box, such as an auto-width flex item, give that box a
+width. Choose a count and `cellWidth` that suit the space: 90 bars keep their
+gaps down to 268px, and 20 slots keep full size in 238px.

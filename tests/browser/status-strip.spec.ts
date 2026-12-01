@@ -200,7 +200,10 @@ test("a pending slot has a dashed outline and no fill", async ({ page }) => {
   const pending = page
     .getByTestId("status-strip-pending")
     .locator(".kit-status-strip__cell--pending");
-  await expect(pending.first()).toHaveCSS("border-top-style", "dashed");
+  const outline = await pending
+    .first()
+    .evaluate((cell) => getComputedStyle(cell, "::before").borderTopStyle);
+  expect(outline).toBe("dashed");
   await expect(pending.first().locator(".kit-status-strip__fill")).toHaveCount(0);
 });
 
@@ -264,4 +267,99 @@ test("at 640px the 90-bar strip shrinks inside its card", async ({ page }) => {
   const [stripBox, cardBox] = await Promise.all([strip.boundingBox(), card.boundingBox()]);
   expect(stripBox!.x + stripBox!.width).toBeLessThanOrEqual(cardBox!.x + cardBox!.width);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(640);
+});
+
+const ninetyDays = (pending = false): StatusStripCell[] =>
+  Array.from({ length: 90 }, (_, i) => ({
+    key: `day-${i}`,
+    tone: pending ? ("muted" as const) : ("success" as const),
+    label: `Day ${i}`,
+    pending,
+  }));
+
+/** Every cell sits inside the host, has width, and is the button the
+ * pointer reaches at its center. */
+async function expectCellsFit(page: Page) {
+  const result = await page.getByTestId("host").evaluate((host) => {
+    const box = host.getBoundingClientRect();
+    const buttons = [...host.querySelectorAll<HTMLElement>("button.kit-status-strip__cell")];
+    return {
+      host: { left: box.left, right: box.right },
+      cells: buttons.map((button) => {
+        const rect = button.getBoundingClientRect();
+        const item = button.closest(".kit-status-strip__item")!.getBoundingClientRect();
+        const hit = document
+          .elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+          ?.closest("button");
+        return {
+          left: rect.left,
+          right: rect.right,
+          width: rect.width,
+          itemWidth: item.width,
+          reached: hit === button,
+        };
+      }),
+      now: host.querySelector(".kit-status-strip__now")?.getBoundingClientRect().toJSON(),
+    };
+  });
+  expect(result.cells).toHaveLength(90);
+  for (const cell of result.cells) {
+    expect(cell.width).toBeGreaterThan(0);
+    expect(cell.width).toBeLessThanOrEqual(cell.itemWidth + 0.01);
+    expect(cell.left).toBeGreaterThanOrEqual(result.host.left - 0.5);
+    expect(cell.right).toBeLessThanOrEqual(result.host.right + 0.5);
+    expect(cell.reached).toBe(true);
+  }
+  return result;
+}
+
+for (const width of [240, 150]) {
+  test(`90 bars fit a ${width}px host, each visible and reachable`, async ({ page }) => {
+    await mountStrip(page, {
+      cells: ninetyDays(),
+      variant: "bars",
+      nowIndex: 89,
+      ariaLabel: "90 days",
+      interactive: true,
+      width,
+    });
+    const { host, now } = await expectCellsFit(page);
+    expect(now!.width).toBeGreaterThan(0);
+    expect(now!.right).toBeLessThanOrEqual(host.right + 0.5);
+  });
+}
+
+test("90 pending slots fit a 280px host without the outline widening them", async ({ page }) => {
+  await mountStrip(page, {
+    cells: ninetyDays(true),
+    variant: "slots",
+    ariaLabel: "90 check-ins",
+    interactive: true,
+    width: 280,
+  });
+  await expectCellsFit(page);
+});
+
+test("a zero-uptime bar has no fill but looks different from missing data", async ({ page }) => {
+  await mountStrip(page, {
+    cells: [
+      { key: "down", tone: "danger", value: 0, label: "Down" },
+      { key: "missing", tone: "empty", label: "No data" },
+    ],
+    variant: "bars",
+    ariaLabel: "Days",
+  });
+  const cells = page.locator(".kit-status-strip__cell");
+  await expect(cells.nth(0).locator(".kit-status-strip__fill")).toHaveCount(0);
+  const [down, missing] = await Promise.all([cells.nth(0).screenshot(), cells.nth(1).screenshot()]);
+  expect(down.equals(missing)).toBe(false);
+});
+
+test("a plain tooltip does not repeat the cell name as its description", async ({ page }) => {
+  await mountStrip(page, { cells: runs(5), nowIndex: 2, ariaLabel: "Runs", interactive: true });
+  const cell = page.getByRole("button", { name: "Run 2: passed" });
+  await cell.focus();
+  await expect(page.getByRole("tooltip")).toHaveText("Run 2: passed");
+  await expect(cell).toHaveAccessibleName("Run 2: passed");
+  await expect(cell).toHaveAccessibleDescription("");
 });

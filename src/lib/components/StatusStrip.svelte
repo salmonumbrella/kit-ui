@@ -78,10 +78,15 @@
   }
 
   function cellClass(cell: StatusStripCell): string[] {
+    // A bar with data but a zero value (a day fully down) has no fill, and
+    // gets a ring in its tone so it reads differently from an `empty` bar.
+    const zero =
+      variant === "bars" && !cell.pending && cell.tone !== "empty" && fillHeight(cell) === 0;
     return [
       "kit-status-strip__cell",
       `kit-status-strip__cell--${TONED.has(cell.tone) ? "toned" : cell.tone}`,
       cell.pending ? "kit-status-strip__cell--pending" : "",
+      zero ? "kit-status-strip__cell--zero" : "",
     ];
   }
 
@@ -100,6 +105,12 @@
   {#if px > 0}
     <span class="kit-status-strip__fill" style:height="{px}px"></span>
   {/if}
+{/snippet}
+
+<!-- The button is already named by the label, so a plain tooltip hides its
+     copy from assistive technology instead of describing the button twice. -->
+{#snippet plainTip(cell: StatusStripCell)}
+  <span aria-hidden="true">{cell.label}</span>
 {/snippet}
 
 {#snippet nowLine(index: number)}
@@ -124,11 +135,15 @@
     <!-- Safari drops list semantics from a list without bullets. -->
     <ul class="kit-status-strip__cells" role="list" aria-label={name} bind:this={listEl}>
       {#each cells as cell, index (cell.key)}
-        {#snippet rich()}
-          {@render tooltip?.(cell, index)}
+        {#snippet tip()}
+          {#if tooltip}
+            {@render tooltip(cell, index)}
+          {:else}
+            {@render plainTip(cell)}
+          {/if}
         {/snippet}
         <li class="kit-status-strip__item">
-          <Tooltip text={cell.label} content={tooltip ? rich : undefined}>
+          <Tooltip content={tip}>
             <button
               type="button"
               class={cellClass(cell)}
@@ -187,8 +202,9 @@
   }
 
   /* Full size is every cell at cellWidth plus the gaps. The strip takes its
-     container's width up to that, so it never overflows: a narrower
-     container shrinks the cells. */
+     container's width up to that. A narrower container shrinks the cells
+     first, then the gaps, so the strip fits any box at least one pixel per
+     cell wide. */
   .kit-status-strip--sized {
     width: 100%;
     max-width: min(
@@ -202,7 +218,15 @@
 
   .kit-status-strip__cells {
     display: flex;
-    gap: var(--space-1);
+    /* --space-1 while every cell can keep 1px, then whatever room is left
+       between 1px cells, down to none. 100% is this row's width. */
+    gap: clamp(
+      0px,
+      calc(
+        (100% - var(--kit-status-strip-count) * 1px) / max(var(--kit-status-strip-count) - 1, 1)
+      ),
+      var(--space-1)
+    );
     height: var(--kit-status-strip-height);
     min-width: 0;
     margin: 0;
@@ -259,8 +283,27 @@
 
   .kit-status-strip__cell--pending,
   .kit-status-strip--bars .kit-status-strip__cell--pending {
-    border: 1px dashed var(--border-default);
     background: transparent;
+  }
+
+  /* Drawn over the cell rather than as its border, so it never widens a
+     cell that has shrunk to 1px. */
+  .kit-status-strip__cell--pending::before,
+  .kit-status-strip__cell--zero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .kit-status-strip__cell--pending::before {
+    border: 1px dashed var(--border-default);
+  }
+
+  .kit-status-strip__cell--zero::before {
+    border: 1px solid var(--kit-status-strip-fill);
   }
 
   button.kit-status-strip__cell {
@@ -283,7 +326,8 @@
     top: calc(-1 * var(--space-1));
     bottom: calc(-1 * var(--space-1));
     left: 50%;
-    width: 2px;
+    /* No wider than its cell, so the line on an end cell stays in the row. */
+    width: min(2px, 100%);
     transform: translateX(-50%);
     border-radius: 1px;
     background: var(--text-primary);

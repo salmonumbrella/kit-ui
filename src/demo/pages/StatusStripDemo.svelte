@@ -122,7 +122,7 @@
 
 <DemoSection
   title="Narrow container"
-  description="Cells shrink to fit, so all 90 days stay visible in a narrow box."
+  description="In a 150px box the cells shrink to 1px and the gaps close up, so all 90 days stay visible and inside it."
 >
   <div class="narrow" data-testid="status-strip-narrow">
     <StatusStrip
@@ -161,7 +161,7 @@
   }
 
   .narrow {
-    width: 320px;
+    width: 150px;
     max-width: 100%;
   }
 </style>
