@@ -38,7 +38,7 @@ export const PRESS_CONTROL_SELECTOR = [
   "a[href]",
   "button",
   "summary",
-  "label:has(input, select, textarea, button, [role])",
+  "label:has(input, select, textarea, button, a[href], [role=button], [role=link], [role=tab], [role=menuitem], [role=option], [role=switch], [role=checkbox], [role=radio], [role=treeitem])",
   '[role="button"]',
   '[role="link"]',
   '[role="tab"]',

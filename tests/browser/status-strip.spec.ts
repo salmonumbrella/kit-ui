@@ -733,4 +733,14 @@ test.describe("touch", () => {
       await expect(page.getByRole("tooltip")).toHaveText("Run 3: failed");
     });
   }
+
+  test("a label around a passive region still shows cell details", async ({ page }) => {
+    await mountStrip(page, {
+      cells: runs(5),
+      ariaLabel: "Runs",
+      layout: `<label style="padding: 12px"><span role="region" tabindex="0" aria-label="Box"><span data-testid="host" style="display: block"></span></span></label>`,
+    });
+    await page.locator(".kit-status-strip__cell").nth(3).tap();
+    await expect(page.getByRole("tooltip")).toHaveText("Run 3: failed");
+  });
 });
