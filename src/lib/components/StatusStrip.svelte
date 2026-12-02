@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { untrack } from "svelte";
   import Tooltip from "./Tooltip.svelte";
   import {
     STATUS_STRIP_DEFAULTS,
@@ -72,11 +73,13 @@
     return cells.at(-1)?.key ?? null;
   });
 
-  // A refresh that removes the focused cell drops focus to the page. Before
-  // the DOM changes, note which cell had focus; after, focus the one now at
-  // its place, unless the app has already moved focus somewhere. Reading
-  // every key catches an app that changes its `$state` array in place.
+  // A refresh that removes or moves the focused cell drops focus to the page.
+  // Before the DOM changes, note which cell had focus; after, focus that cell
+  // if it is still there, else the one now at its place, unless the app has
+  // already moved focus somewhere. Reading every key catches an app that
+  // changes its `$state` array in place.
   let focusedIndex = -1;
+  let focusedKey: string | null = null;
   const cellButtons = () =>
     listEl ? [...listEl.querySelectorAll<HTMLButtonElement>("button.kit-status-strip__cell")] : [];
   const cellKeys = () => cells.map((cell) => cell.key);
@@ -84,13 +87,17 @@
     cellKeys();
     const active = document.activeElement;
     focusedIndex = active instanceof HTMLButtonElement ? cellButtons().indexOf(active) : -1;
+    focusedKey = focusedIndex < 0 ? null : untrack(() => lastFocused);
   });
   $effect(() => {
-    cellKeys();
+    const keys = cellKeys();
     const active = document.activeElement;
     if (focusedIndex < 0 || (active && active !== document.body)) return;
     const buttons = cellButtons();
-    buttons[Math.min(focusedIndex, buttons.length - 1)]?.focus({ preventScroll: true });
+    const kept = focusedKey === null ? -1 : keys.indexOf(focusedKey);
+    buttons[kept >= 0 ? kept : Math.min(focusedIndex, buttons.length - 1)]?.focus({
+      preventScroll: true,
+    });
   });
 
   function fillHeight(cell: StatusStripCell): number {

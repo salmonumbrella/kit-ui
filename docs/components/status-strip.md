@@ -77,13 +77,16 @@ color, and `empty` (no data) is the inset surface.
   cell that way on screen, Home and End jump to the ends; none of them
   select. Enter, Space or a click calls `onselect(key, index)` once. The
   tooltip shows on hover and focus. With no cells it is the image below.
-- When new `cells` remove the focused cell, focus moves to the cell now at
-  its place (or the newest), so keyboard users keep their place through a
-  refresh. Focus the app has moved elsewhere is left alone.
+- When new `cells` move the focused cell, it keeps focus; when they remove
+  it, focus moves to the cell now at its place (or the newest), so keyboard
+  users keep their place through a refresh. Focus the app has moved
+  elsewhere is left alone.
 - A strip without `onselect` is one image named `ariaLabel` plus `summary`
   ("Last 20 runs: 18 passed, 2 failed") and adds no Tab stop. Its per-cell
   tooltips show on hover and, on a touch screen, on a tap; tapping elsewhere
-  hides them. Pass `onselect` when keyboard users need to reach single cells.
+  hides them. Inside a link or button, a press belongs to that control: it
+  hides the tooltip, and a tap shows none. Pass `onselect` when keyboard
+  users need to reach single cells.
   The tap relies on the browser's emulated hover after a tap, as Chromium
   sends it; iOS Safari may keep a bubble open until the next tap (not
   verified on a device).

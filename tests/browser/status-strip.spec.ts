@@ -579,6 +579,48 @@ test("changing the cells in place keeps focus like replacing them", async ({ pag
   await expect(page.getByRole("button", { name: "Before" })).toBeFocused();
 });
 
+test("moving the focused cell keeps focus on that cell", async ({ page }) => {
+  const strip = await mountStrip(page, {
+    cells: runs(5),
+    nowIndex: 2,
+    ariaLabel: "Runs",
+    interactive: true,
+  });
+  // New cells in a new order.
+  await page.getByRole("button", { name: "Run 3: failed" }).focus();
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(5).reverse());
+  await expect(page.getByRole("button", { name: "Run 3: failed" })).toBeFocused();
+
+  // The same cells swapped in place.
+  await strip.evaluate((s, cells) => s.update({ cells }), runs(5));
+  await page.getByRole("button", { name: "Run 3: failed" }).focus();
+  await strip.evaluate((s) => {
+    const cells = s.props.cells;
+    [cells[1], cells[3]] = [cells[3]!, cells[1]!];
+  });
+  await expect(page.getByRole("button", { name: "Run 3: failed" })).toBeFocused();
+});
+
+const ROW_CONTROL =
+  '<button type="button" data-testid="row" onclick="window.rowClicks = (window.rowClicks ?? 0) + 1" style="padding: 12px"><span data-testid="host" style="display: block"></span></button>';
+
+test("pressing a passive strip inside a control hides the cell's tooltip", async ({ page }) => {
+  await mountStrip(page, {
+    cells: runs(5),
+    variant: "slots",
+    ariaLabel: "Runs",
+    layout: ROW_CONTROL,
+  });
+  await page.locator(".kit-status-strip__cell").nth(2).hover();
+  await expect(page.getByRole("tooltip")).toHaveText("Run 2: passed");
+  // The press is on the row control, so the tooltip inside it hides.
+  await page.mouse.down();
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await page.mouse.up();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
 test("pressing a passive strip inside another tooltip's control hides that tooltip", async ({
   page,
 }) => {
@@ -628,5 +670,20 @@ test.describe("touch", () => {
     await page.getByRole("button", { name: "Before" }).focus();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "After" })).toBeFocused();
+  });
+
+  test("tapping a passive strip inside a control only activates the control", async ({ page }) => {
+    await mountStrip(page, {
+      cells: runs(5),
+      variant: "slots",
+      ariaLabel: "Runs",
+      layout: ROW_CONTROL,
+    });
+    await page.locator(".kit-status-strip__cell").nth(2).tap();
+    expect(await page.evaluate(() => (window as unknown as { rowClicks?: number }).rowClicks)).toBe(
+      1,
+    );
+    await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
   });
 });
