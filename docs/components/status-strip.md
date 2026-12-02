@@ -84,9 +84,10 @@ color, and `empty` (no data) is the inset surface.
 - A strip without `onselect` is one image named `ariaLabel` plus `summary`
   ("Last 20 runs: 18 passed, 2 failed") and adds no Tab stop. Its per-cell
   tooltips show on hover and, on a touch screen, on a tap; tapping elsewhere
-  hides them. Inside a link or button, a press belongs to that control: it
-  hides the tooltip, and a tap shows none. Pass `onselect` when keyboard
-  users need to reach single cells.
+  hides them. Inside a link or button (or an element with that role), a
+  press belongs to that control: it hides the tooltip, and a tap shows
+  none. A focusable box such as a scroll region or tab panel is not a
+  control. Pass `onselect` when keyboard users need to reach single cells.
   The tap relies on the browser's emulated hover after a tap, as Chromium
   sends it; iOS Safari may keep a bubble open until the next tap (not
   verified on a device).

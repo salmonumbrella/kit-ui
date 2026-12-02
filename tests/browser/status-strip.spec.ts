@@ -686,4 +686,40 @@ test.describe("touch", () => {
     await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));
     await expect(page.getByRole("tooltip")).toHaveCount(0);
   });
+
+  // A row that is a control by its role alone counts as a control too.
+  for (const role of ["button", "link"]) {
+    test(`tapping a passive strip inside a role=${role} row only activates the row`, async ({
+      page,
+    }) => {
+      await mountStrip(page, {
+        cells: runs(5),
+        variant: "slots",
+        ariaLabel: "Runs",
+        layout: `<div role="${role}" onclick="window.rowClicks = (window.rowClicks ?? 0) + 1" style="padding: 12px"><span data-testid="host" style="display: block"></span></div>`,
+      });
+      await page.locator(".kit-status-strip__cell").nth(2).tap();
+      expect(
+        await page.evaluate(() => (window as unknown as { rowClicks?: number }).rowClicks),
+      ).toBe(1);
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));
+      await expect(page.getByRole("tooltip")).toHaveCount(0);
+    });
+  }
+
+  // A focusable box that a press does not activate, such as a ScrollBox
+  // region or a tab panel, is not a control: a tap still shows details.
+  for (const role of ["region", "tabpanel"]) {
+    test(`tapping a passive cell inside a focusable ${role} shows its details`, async ({
+      page,
+    }) => {
+      await mountStrip(page, {
+        cells: runs(5),
+        ariaLabel: "Runs",
+        layout: `<div role="${role}" tabindex="0" aria-label="Box" style="overflow: auto; padding: 12px"><span data-testid="host" style="display: block"></span></div>`,
+      });
+      await page.locator(".kit-status-strip__cell").nth(3).tap();
+      await expect(page.getByRole("tooltip")).toHaveText("Run 3: failed");
+    });
+  }
 });
