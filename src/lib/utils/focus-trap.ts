@@ -31,6 +31,25 @@ export const TABBABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
+/** Elements whose press activates the surrounding control rather than a
+ * passive descendant, including composite-widget rows that are not tabbable
+ * through a native element. */
+export const PRESS_CONTROL_SELECTOR = [
+  "a[href]",
+  "button",
+  "summary",
+  "label:has(input, select, textarea, button, [role])",
+  '[role="button"]',
+  '[role="link"]',
+  '[role="tab"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="switch"]',
+  '[role="checkbox"]',
+  '[role="radio"]',
+  '[role="treeitem"]',
+].join(", ");
+
 // The control the last pointer press landed on: the trigger to restore
 // focus to when the browser did not focus it on click. A key press clears
 // it, since a keyboard-opened surface has a focused trigger (or none).

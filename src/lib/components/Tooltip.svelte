@@ -8,7 +8,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { tick } from "svelte";
-  import { TABBABLE_SELECTOR } from "../utils/focus-trap.js";
+  import { PRESS_CONTROL_SELECTOR, TABBABLE_SELECTOR } from "../utils/focus-trap.js";
   import { autoReposition } from "../utils/popover.js";
   import { floatingPopoverPosition } from "../utils/floating-position.js";
 
@@ -203,11 +203,14 @@
   // own trigger, unless a link or button holds it: pressing that control
   // still hides every tooltip inside or around it. A focusable box a press
   // does not activate, such as a scroll region or tab panel, is no control.
-  const PRESS_OWNER = 'a[href], button, summary, label, [role="button"], [role="link"]';
   function handlePointerDown(event: PointerEvent): void {
     if (focusable) return;
     const tap = event.target instanceof Element && event.target.closest("[data-kit-tooltip-tap]");
-    if (tap && tap.closest(".kit-tooltip-trigger") === triggerEl && !tap.closest(PRESS_OWNER)) {
+    if (
+      tap &&
+      tap.closest(".kit-tooltip-trigger") === triggerEl &&
+      !tap.closest(PRESS_CONTROL_SELECTOR)
+    ) {
       return;
     }
     pressed = true;

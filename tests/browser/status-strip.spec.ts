@@ -687,8 +687,19 @@ test.describe("touch", () => {
     await expect(page.getByRole("tooltip")).toHaveCount(0);
   });
 
-  // A row that is a control by its role alone counts as a control too.
-  for (const role of ["button", "link"]) {
+  // Composite-widget rows count as controls even when they are not native
+  // links or buttons. A passive focusable region does not.
+  for (const role of [
+    "button",
+    "link",
+    "tab",
+    "menuitem",
+    "option",
+    "switch",
+    "checkbox",
+    "radio",
+    "treeitem",
+  ]) {
     test(`tapping a passive strip inside a role=${role} row only activates the row`, async ({
       page,
     }) => {
