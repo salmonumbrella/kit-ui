@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { marked, Tokenizer, type Links, type MarkedToken } from "marked";
+import { marked, type MarkedToken } from "marked";
 import {
   cpSync,
   existsSync,
@@ -17,32 +17,25 @@ import { join, relative, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 function links(page: string) {
-  // Marked falls back to text for undefined references. Flag only explicit
-  // [text][label] references, leaving shortcuts like [!NOTE] alone.
-  class ReferenceTokenizer extends Tokenizer {
-    override reflink(src: string, definitions: Links) {
-      const token = super.reflink(src, definitions);
-      const missing = token?.type === "text" && this.rules.inline.reflink.exec(src);
-      if (missing) throw new Error(`${page}: missing definition for ${missing[0]}`);
-      return token;
-    }
-  }
-
-  const tokens = marked.lexer(readFileSync(page, "utf8"), {
-    ...marked.defaults,
-    tokenizer: new ReferenceTokenizer(),
-  });
+  const tokens = marked.lexer(readFileSync(page, "utf8"));
+  const { reflinkSearch, reflink } = marked.Lexer.rules.inline.gfm;
   const hrefs: string[] = [];
   void marked.walkTokens(tokens, (token) => {
     const t = token as MarkedToken;
     if (t.type === "link" || t.type === "image") hrefs.push(t.href);
+    // Look for explicit [text][label] left as plain text only after Marked
+    // has resolved inline links, reference definitions and code spans.
+    if (t.type !== "text" || t.tokens) return;
+    for (const [ref] of t.raw.matchAll(reflinkSearch)) {
+      if (reflink.test(ref)) throw new Error(`${page}: missing definition for ${ref}`);
+    }
   });
   return hrefs;
 }
 
-function resolves(skill: string, page: string, href: string) {
-  if (URL.canParse(href)) return /^(?:https?:\/\/|mailto:)/i.test(href);
-  if (href.startsWith("/")) return false;
+function destination(skill: string, page: string, href: string) {
+  if (URL.canParse(href)) return /^(?:https?:\/\/|mailto:)/i.test(href) ? href : undefined;
+  if (href.startsWith("/")) return;
 
   // URL normalization erases excursions through the install directory's parent.
   let depth = relative(skill, page).split(sep).length - 1;
@@ -50,13 +43,13 @@ function resolves(skill: string, page: string, href: string) {
   for (const part of path.split(/[/\\]/)) {
     if (!part || part === ".") continue;
     depth += part === ".." ? -1 : 1;
-    if (depth < 0) return false;
+    if (depth < 0) return;
   }
   const url = new URL(href, pathToFileURL(page));
-  if (!existsSync(url)) return false;
+  if (!existsSync(url)) return;
   const target = realpathSync(url);
-  if (!target.startsWith(skill + sep) || !statSync(target).isFile()) return false;
-  if (!url.hash) return true;
+  if (!target.startsWith(skill + sep) || !statSync(target).isFile()) return;
+  if (!url.hash) return url.href;
 
   const fragment = decodeURIComponent(url.hash.slice(1));
   let found = false;
@@ -69,7 +62,7 @@ function resolves(skill: string, page: string, href: string) {
     },
     { headings: { ids: true } },
   );
-  return found;
+  return found ? url.href : undefined;
 }
 
 test("bundled Svelte references work outside the checkout", () => {
@@ -82,18 +75,18 @@ test("bundled Svelte references work outside the checkout", () => {
   const refs = join(skill, "references");
   const broken: string[] = [];
   const destinations = new Map<string, string[]>();
-  for (const name of readdirSync(refs, { recursive: true, encoding: "utf8" })) {
+  const names = readdirSync(refs, { recursive: true, encoding: "utf8" });
+  for (const name of ["../SKILL.md", ...names]) {
     if (!name.endsWith(".md")) continue;
     const page = join(refs, name);
     expect(realpathSync(page).startsWith(skill + sep)).toBe(true);
-    const hrefs = links(page);
-    for (const href of hrefs) {
-      if (!resolves(skill, page, href)) broken.push(`${name}: ${href}`);
+    const urls: string[] = [];
+    for (const href of links(page)) {
+      const url = destination(skill, page, href);
+      if (url) urls.push(url);
+      else broken.push(`${name}: ${href}`);
     }
-    destinations.set(
-      name,
-      hrefs.map((href) => new URL(href, pathToFileURL(page)).href),
-    );
+    destinations.set(name, urls);
   }
   expect(broken).toEqual([]);
   expect(destinations.get("@render.md")).toContain(pathToFileURL(join(refs, "snippet.md")).href);
@@ -125,13 +118,11 @@ test("local sections must exist with exact anchor case and stay inside the skill
     "./snippet.md#inspecttrace",
     "#inspecttrace-1",
   ]) {
-    expect(resolves(skill, page, href), href).toBe(true);
+    expect(destination(skill, page, href), href).toBeDefined();
   }
   for (const href of [
-    "missing.md",
-    "/docs/kit/configuration",
+    pathToFileURL(join(skill, "SKILL.md")).pathname,
     "$effect",
-    "../../outside.md",
     "../../skill/SKILL.md",
     "%2e%2e/%2E%2E/skill/SKILL.md",
     "alias.md",
@@ -139,7 +130,7 @@ test("local sections must exist with exact anchor case and stay inside the skill
     "#inspect-trace",
     "#mediaquery",
   ]) {
-    expect(resolves(skill, page, href), href).toBe(false);
+    expect(destination(skill, page, href), href).toBeUndefined();
   }
 });
 
@@ -148,8 +139,8 @@ test("missing definitions fail for explicit references outside code", () => {
   const page = join(temp.path, "example.md");
   const example =
     "> [!NOTE] `[inline][missing]`\n\n```md\n[example][missing]\n```\n\n[actions]: ./use.md\n";
-  writeFileSync(page, example + "\n[use][Actions]\n");
-  expect(links(page)).toEqual(["./use.md"]);
+  writeFileSync(page, example + "\n[API][Docs](snippet.md) [use][Actions]\n");
+  expect(links(page)).toEqual(["snippet.md", "./use.md"]);
   writeFileSync(page, example + "\n[actions][action]\n");
   expect(() => links(page)).toThrow(/example\.md.*\[actions\]\[action\]/);
 });
