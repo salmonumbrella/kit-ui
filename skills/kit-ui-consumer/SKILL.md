@@ -63,7 +63,8 @@ record the CSS import order. Find who sets `html.dark`, theme attributes
 and storage. Inventory duplicate controls, token overrides and custom
 dismissal handlers. Record each exception with its location and reason.
 Run the app's build and checks. Record selection, focus and appearance
-across reloads.
+across reloads, including the saved mode or absence of a preference. Keep
+this baseline browser context untouched for rollback.
 
 Replace the example paths with **all** app source directories. Keep this
 list and working directory fixed for every scan. If the installed revision
@@ -95,29 +96,48 @@ preference, even if the checker flags `manual-color-scheme`. Don't add a
 second writer. Only in a new app with no owner or saved preference, call
 `initTheme()` once at startup and use `ThemeToggle` from Kit UI.
 
-Run the [project picker exercise](references/project-picker.md) in a
-temporary screen. Resolve that link relative to this SKILL.md. Keep the
-skill directory intact when copying it separately from the package. Start
-the app's dev server. If Vite or Vite+ fails dependency optimization on
-TypeScript in Kit UI's `.svelte.ts` files, add `"@kenn-io/kit-ui"` to the
-app's `optimizeDeps.exclude` list, preserving existing entries, then restart.
+Use a **separate disposable browser context** with synthetic preferences
+for the [project picker exercise](references/project-picker.md) and the
+migrated screen. Tabs in one context share local storage. Keep the test
+context through each reload, then close it even on failure. If preferences
+sync to a server, use a separate test account too.
+
+Resolve the exercise link relative to this SKILL.md. Keep the skill directory
+intact when copying it separately from the package. Mount the fixture on a
+temporary screen and start the app's dev server. If Vite or Vite+ fails
+dependency optimization on TypeScript in Kit UI's `.svelte.ts` files,
+add `"@kenn-io/kit-ui"` to the app's `optimizeDeps.exclude` list,
+preserving existing entries, then restart.
 This lets the Svelte plugin compile the package as source.
 
 Migrate one call site only after the exercise passes. Run the same interactions
 there, including inside any parent dialog, then repeat the app's build, type
 and browser checks where available.
 
+Keep the strict scan's status while comparing the reports. The parentheses
+limit `exit` to a subshell.
+
 ```bash
-if [ -n "$bin" ]; then
-  node "$checker" "${sources[@]}" --warn --json > "$reports/after.json"
-  diff -u "$reports/before.json" "$reports/after.json"
-  node "$checker" "${sources[@]}"
-fi
+(
+  [ -n "$bin" ] || exit 0
+  scan_rc=0
+  node "$checker" "${sources[@]}" --json > "$reports/after.json" || scan_rc=$?
+  if [ "$scan_rc" -gt 1 ] || [ ! -s "$reports/after.json" ]; then
+    echo "Kit UI scan failed" >&2
+    exit 2
+  fi
+  diff_rc=0
+  diff -u "$reports/before.json" "$reports/after.json" || diff_rc=$?
+  [ "$diff_rc" -le 1 ] || exit 2
+  exit "$scan_rc"
+)
 ```
 
-Review new findings by file and rule even if the count is unchanged. Explain
-removed findings and line shifts. The final scan exits 1 on findings,
-including existing ones. A clean scan cannot verify focus or app behavior.
+With a checker, exit 0 means clean, 1 means findings (including existing
+ones) and 2 means the scan or comparison failed. An empty diff can still
+mean findings. See `$reports/after.json` for the full list. Review changes by
+file and rule even if the count is unchanged. A clean scan cannot verify
+focus or app behavior.
 
 ## Undo and verify
 
@@ -134,8 +154,9 @@ root (e.g. `bun install --frozen-lockfile`).
   Repeat the baseline block to resolve its own checker. If available, compare
   the fresh scan with the saved original report.
 
-In both cases rerun the app's original build and checks. Verify the prior
-selection, focus, theme controls and saved preference after reload. Remove
+In both cases rerun the app's original build and checks. Reload the same
+origin in the untouched baseline context. Verify the prior selection,
+focus, appearance and exact saved mode, including an absent key. Remove
 temporary reports.
 
 ## Contributor checkout only

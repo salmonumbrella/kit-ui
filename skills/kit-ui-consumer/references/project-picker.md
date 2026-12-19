@@ -48,9 +48,10 @@ second Escape listener or outside-click handler.
    no stale picker. **Retry** restores project 2. In a real loader reconcile
    missing IDs before rendering or submitting. An unmatched value can display
    the first option while the app still holds the old ID.
-4. Switch light and dark using the host. Inspect the trigger and open list
-   for readable text, visible focus and resolved tokens such as `--bg-popover`.
-   Reload and verify the host's preference still wins.
+4. In the disposable test context, switch light and dark using the host.
+   Inspect the trigger and open list for readable text, visible focus and
+   resolved tokens such as `--bg-popover`. Reload in that context and verify
+   the test preference persists.
 
 ## Share the mapping across screens
 
