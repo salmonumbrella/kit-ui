@@ -6,7 +6,7 @@ data. The app owns the available projects, selected ID and failure state.
 second Escape listener or outside-click handler.
 
 ```svelte
-<script>
+<script lang="ts">
   import { SelectDropdown } from "@kenn-io/kit-ui";
 
   const projects = Array.from({ length: 100 }, (_, i) => ({
@@ -51,3 +51,32 @@ second Escape listener or outside-click handler.
 4. Switch light and dark using the host. Inspect the trigger and open list
    for readable text, visible focus and resolved tokens such as `--bg-popover`.
    Reload and verify the host's preference still wins.
+
+## Share the mapping across screens
+
+If several screens receive project records, extract `ProjectPicker.svelte`.
+Let the parent load the records, handle empty and failed results and decide
+when to save the selected ID.
+
+```svelte
+<script lang="ts">
+  import { SelectDropdown } from "@kenn-io/kit-ui";
+
+  interface Props {
+    projects: { id: string; name: string }[];
+    selectedId: string;
+    onpick: (id: string) => void;
+  }
+
+  let { projects, selectedId, onpick }: Props = $props();
+  let options = $derived(projects.map(({ id, name }) => ({ value: id, label: name })));
+</script>
+
+<SelectDropdown title="Project" value={selectedId} {options} onchange={onpick} />
+```
+
+To repeat the exercise, generate `id` and `name` instead of `value` and
+`label` in the fixture's data. Import the wrapper from its sibling file
+and replace the dropdown with
+`<ProjectPicker projects={options} selectedId={selected} onpick={(id) => (selected = id)} />`.
+Confirm that selecting **Project 2** still gives the parent ID `"2"`.

@@ -15,21 +15,30 @@ and peers. For a first install, save the app baseline below before adding
 the project's workspace reference, an approved archive or a full commit
 SHA on Kit UI's main branch. Take the first CLI scan once it's installed.
 
-With a `node_modules` install and Node supporting `findPackageJSON`, resolve
-the manifest even though the package doesn't export a `package.json` subpath:
+Use one Bash or Zsh session in the frontend. With a recent Node that
+supports `findPackageJSON`, resolve the installed manifest directly.
 
 ```sh
 manifest=$(node -p 'require("node:module").findPackageJSON("@kenn-io/kit-ui", process.cwd()+"/package.json")')
+```
+
+On older Node without `findPackageJSON`, run
+`node -p 'require.resolve("@kenn-io/kit-ui")'`. Walk up from that entry to
+the `package.json` named `@kenn-io/kit-ui` and set `manifest` to its absolute
+filename. If resolution fails, check the workspace dependency report
+(e.g. `bun why @kenn-io/kit-ui`) and restore the locked install. For a
+custom resolver, use the workspace's Node launcher. Repeat discovery and
+stop if you can't confirm the manifest and compiler with this command.
+
+```sh
 node -e '
   const kit = require(process.argv[1])
-  console.log(process.argv[1], kit.version, kit.exports["."], kit.bin)
+  console.log(process.argv[1], kit.name, kit.version, kit.exports["."], kit.bin)
   console.log(kit.peerDependencies, kit.peerDependenciesMeta)
   console.log("Svelte", require("svelte/compiler").VERSION, require("./package.json").scripts)
 ' "$manifest"
 ```
 
-If resolution fails, use the workspace package manager's dependency report
-(e.g. `bun why @kenn-io/kit-ui`) and restore its locked install if missing.
 Compare the resolved path with the build's aliases and the lock entry.
 Record the workspace or file target and revision, full Git SHA, or registry
 version and integrity. The version alone can be identical across commits.
@@ -48,51 +57,62 @@ retries and saving the selection in the app.
 
 ## Record the baseline
 
-Save the current dependency spec, lock entry, screen and ordered style imports
-(including local edits). Trace global styles through the app entry or root
-layout, including CSS imports. Find who sets `html.dark`, theme attributes and
-storage. Inventory duplicate controls, token overrides and custom dismissal
-handlers. Record each exception with its location and reason.
+Save the current manifest, lockfile, bundler config and screen, including
+local edits. Trace global styles through the app entry or root layout and
+record the CSS import order. Find who sets `html.dark`, theme attributes
+and storage. Inventory duplicate controls, token overrides and custom
+dismissal handlers. Record each exception with its location and reason.
+Run the app's build and checks. Record selection, focus and appearance
+across reloads.
 
-Inspect the installed `bin` map and app scripts above. If the revision
-lacks `kit-ui-check`, skip the CLI steps, record the gap and use the app's
-own checks and manual inventory. Otherwise, in the same shell, set `src`
-to a real app source directory and keep reports outside it:
+Replace the example paths with **all** app source directories. Keep this
+list and working directory fixed for every scan. If the installed revision
+has no checker, record that gap and compare the app checks and inventory
+manually.
 
-```sh
-src=ui # replace with the source directory found above
-reports=$(mktemp -d)
-bin=$(node -p 'require(process.argv[1]).bin["kit-ui-check"]' "$manifest")
-checker="$(dirname "$manifest")/$bin"
-node "$checker" --list-rules
-node "$checker" "$src" --warn --json > "$reports/before.json"
+```bash
+sources=(ui "shared widgets")
+bin=$(node -p 'require(process.argv[1]).bin?.["kit-ui-check"] ?? ""' "$manifest")
+if [ -n "$bin" ]; then
+  checker="$(dirname "$manifest")/$bin"
+  reports=$(mktemp -d)
+  node "$checker" --list-rules
+  node "$checker" "${sources[@]}" --warn --json > "$reports/before.json"
+fi
 ```
 
-Check that `scanned` is positive and covers the screen. Pass additional
-directories as separate arguments. Save the existing build, test and screen
-results too. For an upgrade, keep the original report, repeat discovery
-and the baseline commands after changing the pin, then compare both scans
-of the unchanged app to separate rule changes from UI changes.
+If scanning, check for errors, confirm `scanned` is positive and save the
+original report path. For an upgrade, repeat discovery and the baseline
+commands with the new pin. Compare both reports when available to separate
+rule changes from UI changes on the unchanged app.
 
 ## Try it and compare
 
 Add `import "@kenn-io/kit-ui/theme.css";` once at the global entry before app
-overrides if it isn't already loaded. Let the existing appearance controller
-set the root class. A `manual-color-scheme` finding can flag that controller.
-If choosing Kit UI to take over, replace the old writer and call `initTheme()`
-once at startup. Leave the picker free of theme setup.
+overrides if it isn't already loaded. Keep the existing appearance controller,
+storage key and controls. Let that owner set `html.dark` from the user's
+preference, even if the checker flags `manual-color-scheme`. Don't add a
+second writer. Only in a new app with no owner or saved preference, call
+`initTheme()` once at startup and use `ThemeToggle` from Kit UI.
 
 Run the [project picker exercise](references/project-picker.md) in a
 temporary screen. Resolve that link relative to this SKILL.md. Keep the
-skill directory intact when copying it separately from the package. Migrate
-one call site only after the exercise passes. Run the same interactions
+skill directory intact when copying it separately from the package. Start
+the app's dev server. If Vite or Vite+ fails dependency optimization on
+TypeScript in Kit UI's `.svelte.ts` files, add `"@kenn-io/kit-ui"` to the
+app's `optimizeDeps.exclude` list, preserving existing entries, then restart.
+This lets the Svelte plugin compile the package as source.
+
+Migrate one call site only after the exercise passes. Run the same interactions
 there, including inside any parent dialog, then repeat the app's build, type
 and browser checks where available.
 
-```sh
-node "$checker" "$src" --warn --json > "$reports/after.json"
-diff -u "$reports/before.json" "$reports/after.json"
-node "$checker" "$src"
+```bash
+if [ -n "$bin" ]; then
+  node "$checker" "${sources[@]}" --warn --json > "$reports/after.json"
+  diff -u "$reports/before.json" "$reports/after.json"
+  node "$checker" "${sources[@]}"
+fi
 ```
 
 Review new findings by file and rule even if the count is unchanged. Explain
@@ -102,12 +122,21 @@ including existing ones. A clean scan cannot verify focus or app behavior.
 ## Undo and verify
 
 Remove the temporary screen and undo only the migration hunks. Restore the
-old control, handlers, theme writer and exact CSS imports in their original
-order. Restore the prior dependency and peer specs together with their lockfile
+old control, handlers, bundler config, theme setup and CSS import order.
+Restore the prior dependency and peer specs together with their lockfile
 changes, or remove newly added ones. Reinstall from the lockfile at its owning
-root (e.g. `bun install --frozen-lockfile`). Repeat discovery and confirm the
-prior resolution. Rerun the baseline scan, build and screen checks. Confirm
-the old selection, focus and appearance, then remove the temporary reports.
+root (e.g. `bun install --frozen-lockfile`).
+
+- **First install** — Confirm the new dependency is absent from the app's
+  manifest and its workspace entry in the restored lockfile. Skip Kit UI
+  discovery and scanning. A stale binary can survive in `node_modules`.
+- **Existing install** — Repeat discovery and confirm the restored revision.
+  Repeat the baseline block to resolve its own checker. If available, compare
+  the fresh scan with the saved original report.
+
+In both cases rerun the app's original build and checks. Verify the prior
+selection, focus, theme controls and saved preference after reload. Remove
+temporary reports.
 
 ## Contributor checkout only
 
