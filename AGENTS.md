@@ -70,6 +70,14 @@ bun run check:usage        # dogfood kit-ui-check against src/demo, and rounded-
 bun run svelte-mcp <cmd>   # Svelte 5 docs lookup / autofixer (see skills/)
 ```
 
+## Documentation
+
+Follow [Kit’s OKF profile](https://github.com/kenn-io/kit/blob/main/docs/adopting-docs.md).
+Stage new Markdown files, then run `bun run check:docs` to check tracked
+changes against HEAD. For substantive edits, refresh `generated.at` in UTC.
+Install Go 1.27.5 on PATH. The first run uses `go run` to download and cache
+kennlint v0.71.0 outside the application dependencies.
+
 ## Layout
 
 - `src/lib/` — the published library: `index.ts` (barrel), `theme.css`
