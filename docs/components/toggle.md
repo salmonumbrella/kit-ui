@@ -2,7 +2,7 @@
 type: Reference
 title: "Toggle"
 description: "The on/off switch from Forge's diff toolbar, consolidated: a 36×20 track with a 16px knob on a 2px inset and 16px of travel, accent-blue when on."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Toggle

@@ -2,7 +2,7 @@
 type: Reference
 title: "ThemeToggle"
 description: "Ready-made control over the theme store: call initTheme() once at startup and drop a ThemeToggle anywhere."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ThemeToggle

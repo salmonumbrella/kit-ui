@@ -2,7 +2,7 @@
 type: Reference
 title: "RadioGroup"
 description: "A short list of mutually exclusive choices for forms and dialogs: a <fieldset> whose <legend> names the group, then one option per line."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # RadioGroup

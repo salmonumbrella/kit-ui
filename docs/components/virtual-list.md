@@ -2,7 +2,7 @@
 type: Reference
 title: "VirtualList"
 description: "Windowed list for long datasets (sessions, log lines, table rows): only the visible slice plus overscan rows exist in the DOM."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # VirtualList

@@ -2,7 +2,7 @@
 type: Reference
 title: "Tooltip"
 description: "Hover/focus tooltip with rich-content support, generalized from Forge's diff-summary popover on the PR page."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Tooltip

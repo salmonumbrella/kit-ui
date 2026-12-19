@@ -2,7 +2,7 @@
 type: Reference
 title: "Timeline, TimelineItem, CommentCard"
 description: "Display conversation events and comments in a timeline with a connecting rail."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Timeline, TimelineItem, CommentCard

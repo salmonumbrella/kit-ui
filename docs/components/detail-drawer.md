@@ -2,7 +2,7 @@
 type: Reference
 title: "DetailDrawer"
 description: "Right-side slide-in detail panel over a dimmed overlay — the \"click a row, inspect the item\" pattern."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # DetailDrawer

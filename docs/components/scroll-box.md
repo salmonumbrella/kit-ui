@@ -2,7 +2,7 @@
 type: Reference
 title: "ScrollBox"
 description: "Zero-gutter scroll container that hides the native scrollbar and renders floating overlay thumbs on top of the viewport edge while preserving native wheel, trackpad, touch, keyboard, scroll-anchoring, and programmatic scrolling."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ScrollBox

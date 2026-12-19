@@ -2,7 +2,7 @@
 type: Reference
 title: "DatePicker"
 description: "A single-date trigger and popover around Calendar."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # DatePicker

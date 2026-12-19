@@ -2,7 +2,7 @@
 type: Reference
 title: "Checkbox"
 description: "Forge's TreeCheckbox recipe, consolidated: a 16px drawn box layered over a real focusable <input type=\"checkbox\">, accent-blue fill, and a surface-colored SVG check (the solid-button ink discipline, so it clears contrast in both modes)."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Checkbox

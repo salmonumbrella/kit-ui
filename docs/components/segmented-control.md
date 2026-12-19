@@ -2,7 +2,7 @@
 type: Reference
 title: "SegmentedControl"
 description: "Inline value selector (the \"All / PRs / Issues\" pattern Forge repeated as segmented-control/seg-btn markup in ActivityFeed, ActivitySettings, and the repo browser)."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # SegmentedControl

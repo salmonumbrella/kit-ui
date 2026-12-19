@@ -2,7 +2,7 @@
 type: Reference
 title: "Mermaid diagrams (`utils/markdown-mermaid`)"
 description: "Opt-in mermaid rendering for markdown documents, consolidated from Forge's frontend."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Mermaid diagrams (`utils/markdown-mermaid`)

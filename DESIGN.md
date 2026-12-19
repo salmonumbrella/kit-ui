@@ -1,9 +1,9 @@
 ---
 type: Explanation
 title: Kit UI design
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
 name: kit-ui
 description: Shared Svelte 5 component library for kenn-io frontends — a calm, dense tool surface
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:41:08Z" }
 colors:
   primary: "#1d4ed8"
   workbench-fog: "#f0f0ee"

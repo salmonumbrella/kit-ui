@@ -2,7 +2,7 @@
 type: Reference
 title: "Table + TableHeaderCell + TableSort"
 description: "Compose a data table with sortable headers, scrolling, and row styling."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Table + TableHeaderCell + TableSort

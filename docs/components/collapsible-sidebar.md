@@ -2,7 +2,7 @@
 type: Reference
 title: "CollapsibleSidebar + SidebarToggle"
 description: "Sidebar-plus-main layout from Forge: resizable via a SplitResizeHandle divider, collapsible to a thin strip with an expand toggle."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # CollapsibleSidebar + SidebarToggle

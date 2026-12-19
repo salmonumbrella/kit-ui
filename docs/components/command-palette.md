@@ -2,7 +2,7 @@
 type: Reference
 title: "CommandPalette + keyboard shortcuts"
 description: "Two pieces that compose: a shortcut system (combo parsing, platform mod resolution, scope stacking) and a CommandPalette overlay driven by app-provided commands."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # CommandPalette + keyboard shortcuts

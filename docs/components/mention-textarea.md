@@ -2,7 +2,7 @@
 type: Reference
 title: "MentionTextarea"
 description: "Enter text with inline mention autocomplete backed by an application search function."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # MentionTextarea

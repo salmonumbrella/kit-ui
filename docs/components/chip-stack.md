@@ -2,7 +2,7 @@
 type: Reference
 title: "ChipStack"
 description: "Collapsing row for chips, badges, or small buttons: items past maxVisible fold behind a \"+N\" expander chip that toggles them open."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ChipStack

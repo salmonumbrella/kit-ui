@@ -2,7 +2,7 @@
 type: Reference
 title: "PageHeader"
 description: "The title block at the top of a page: an optional back link or breadcrumbs, the title with an optional status beside it, a muted description, and trailing actions."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # PageHeader

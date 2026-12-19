@@ -2,7 +2,7 @@
 type: Reference
 title: "FitStages"
 description: "Generic multi-breakpoint wrapper: give it renderings of the same control at decreasing widths (richest first, most compact last) and it shows the first one that fits — by measurement, not media queries."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # FitStages

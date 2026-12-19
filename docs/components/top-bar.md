@@ -2,7 +2,7 @@
 type: Reference
 title: "TopBar"
 description: "App header bar: reserved left/right regions, an optional centered search slot, and primary-nav tab buttons that auto-collapse into a SelectDropdown by measurement — a hidden probe always renders the full tab row, and the tabs collapse the moment that row would no longer fit."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
 ---
 
 # TopBar
