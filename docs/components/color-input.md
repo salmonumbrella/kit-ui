@@ -2,7 +2,7 @@
 type: Reference
 title: "ColorInput"
 description: "Color field with three ways in: a well that opens the platform color picker, a hex text field, and optional quick-pick swatches."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:09:23Z" }
 ---
 
 # ColorInput

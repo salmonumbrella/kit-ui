@@ -2,7 +2,7 @@
 type: Reference
 title: "FilterDropdown"
 description: "Sectioned filter/sort/menu popover with an active badge, optional search, per-item counts, bulk actions, and a reset row."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-13T19:37:21Z" }
 ---
 
 # FilterDropdown

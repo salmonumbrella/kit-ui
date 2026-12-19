@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "KbdBadge"
-description: "Keyboard-shortcut badge."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+description: "Keyboard-shortcut badge that hides automatically on touch devices."
+generated: { by: unknown/unknown, at: "2026-11-05T18:37:56Z" }
 ---
 
 # KbdBadge

@@ -2,7 +2,7 @@
 type: Reference
 title: "ColorLabel"
 description: "Pill label with an arbitrary hex background (GitHub-label style) that picks dark or white text by WCAG contrast ratio."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:09:23Z" }
 ---
 
 # ColorLabel

@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Calendar"
-description: "A single-month date grid: Monday-first weeks (or Sunday-first), month paging, keyboard grid navigation, an optional highlighted range, and a maxDate guard. layout=\"strip\" shows the month as one horizontal row."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+description: "A single-month date grid with paging, keyboard navigation, range highlights, and a horizontal month strip."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-12T02:51:28Z" }
 ---
 
 # Calendar

@@ -2,7 +2,7 @@
 type: Guide
 title: "Brand Contract"
 description: "Maintain the shared brand contract and generated styles."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:30:11Z" }
+generated: { by: unknown/unknown, at: "2026-07-29T12:44:24Z" }
 ---
 
 # Brand Contract

@@ -2,7 +2,7 @@
 type: Guide
 title: "Theming"
 description: "Configure kit-ui themes using CSS custom properties."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:30:11Z" }
+generated: { by: unknown/unknown, at: "2026-12-12T23:51:11Z" }
 ---
 
 # Theming

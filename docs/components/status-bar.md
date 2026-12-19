@@ -2,7 +2,7 @@
 type: Reference
 title: "StatusBar"
 description: "Fixed-height bottom app bar: var(--status-bar-height) (24px) tall, surface background, top border, muted --font-size-2xs text."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-07-03T01:55:53Z" }
 ---
 
 # StatusBar

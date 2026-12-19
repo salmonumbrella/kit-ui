@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Chip"
-description: "Small status/label badge."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+description: "Status or label badge with semantic tones and an optional interactive button."
+generated: { by: claude-code/claude-fable-5, at: "2026-07-02T13:51:04Z" }
 ---
 
 # Chip

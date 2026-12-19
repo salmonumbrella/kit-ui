@@ -2,7 +2,7 @@
 type: Reference
 title: "SettingsLayout"
 description: "Categorized settings shell: a sidebar of categories on the left and a scrollable content pane on the right, with an optional footer pinned below the content (save/cancel actions)."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-12T21:52:41Z" }
 ---
 
 # SettingsLayout

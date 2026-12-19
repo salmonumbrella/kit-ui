@@ -2,7 +2,7 @@
 type: Guide
 title: "Browser tests"
 description: "Run and understand the browser test suite for kit-ui."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:30:11Z" }
+generated: { by: unknown/unknown, at: "2026-12-13T05:31:00Z" }
 ---
 
 # Browser tests

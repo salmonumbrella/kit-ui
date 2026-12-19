@@ -2,7 +2,7 @@
 type: Reference
 title: "ListEnd and loading on scroll"
 description: "ListEnd watches the end of a list and requests the next batch half a scroll box ahead of view; inside a VirtualTable, as soon as the end row is rendered, which is within overscan rows of view."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-11-18T03:58:44Z" }
 ---
 
 # ListEnd and loading on scroll

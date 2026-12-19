@@ -2,7 +2,7 @@
 type: Reference
 title: "Search by meaning"
 description: "Present semantic search setup and activation hints in application settings and results."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-06T21:45:07Z" }
 ---
 
 # Search by meaning

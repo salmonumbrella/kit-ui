@@ -2,7 +2,7 @@
 type: Reference
 title: "Disclosure + Accordion"
 description: "Disclosure is a collapsible section built on the native <details> element."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-23T14:23:59Z" }
 ---
 
 # Disclosure + Accordion

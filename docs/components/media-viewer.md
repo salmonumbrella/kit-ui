@@ -2,7 +2,7 @@
 type: Reference
 title: "MediaViewer"
 description: "The expanded view for images, videos, Mermaid diagrams, and other static content."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: antigravity/gemini-4-neon, at: "2026-12-15T15:41:41Z" }
 ---
 
 # MediaViewer

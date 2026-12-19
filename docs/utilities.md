@@ -1,8 +1,8 @@
 ---
 type: Guide
 title: "Utilities"
-description: "Use the utilities exported by kit-ui."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:30:11Z" }
+description: "Shared helpers for clipboard, positioning, focus, formatting, settings, and deterministic screenshots."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-17T12:27:50Z" }
 ---
 
 # Utilities

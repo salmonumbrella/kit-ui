@@ -2,7 +2,7 @@
 type: Reference
 title: "Menu"
 description: "Compositional action and single-choice menus."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-11T00:32:13Z" }
 ---
 
 # Menu

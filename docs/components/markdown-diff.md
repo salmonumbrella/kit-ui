@@ -2,7 +2,7 @@
 type: Reference
 title: "MarkdownDiff"
 description: "Compare rendered Markdown using inline or side-by-side rich diffs."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: antigravity/gemini-4-neon, at: "2026-12-14T11:49:03Z" }
 ---
 
 # MarkdownDiff

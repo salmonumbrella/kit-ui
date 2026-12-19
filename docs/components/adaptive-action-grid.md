@@ -2,7 +2,7 @@
 type: Reference
 title: "AdaptiveActionGrid"
 description: "Responsive container for mixed actions and controls."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: codex/gpt-6-astra, at: "2026-10-12T20:18:20Z", x-model-estimated: true }
 ---
 
 # AdaptiveActionGrid

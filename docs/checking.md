@@ -2,7 +2,7 @@
 type: Guide
 title: "kit-ui-check"
 description: "Check consuming projects for component and design token drift."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:30:11Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-17T12:27:50Z" }
 ---
 
 # kit-ui-check

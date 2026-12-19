@@ -2,7 +2,7 @@
 type: Reference
 title: "FolderBrowser"
 description: "Browse folders inside an app's dialog."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-14T23:03:48Z" }
 ---
 
 # FolderBrowser

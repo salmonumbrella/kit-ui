@@ -2,7 +2,7 @@
 type: Reference
 title: "BottomDock"
 description: "Controlled inline bottom panel for detail, log, terminal, and review surfaces."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-09T17:07:37Z" }
 ---
 
 # BottomDock

@@ -2,7 +2,7 @@
 type: Reference
 title: "NumberInput"
 description: "A numeric field built on TextInput, so it has the same sizes, border, sunken fill, focus ring, and invalid and disabled states."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T02:35:54Z" }
 ---
 
 # NumberInput

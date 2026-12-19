@@ -2,7 +2,7 @@
 type: Reference
 title: "Auth Surfaces"
 description: "PageFrame, FormField, and Notice share the visual structure used by application-owned account pages and hosted authentication screens."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-08T16:33:16Z" }
 ---
 
 # Auth Surfaces

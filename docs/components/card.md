@@ -2,7 +2,7 @@
 type: Reference
 title: "Card"
 description: "Bordered surface container with three hierarchy levels."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-fable-5-2, at: "2026-11-10T20:39:53Z" }
 ---
 
 # Card

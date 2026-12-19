@@ -2,7 +2,7 @@
 type: Reference
 title: "StructuredList"
 description: "StructuredList presents dense, comparable records in a card surface."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-08T16:33:16Z" }
 ---
 
 # StructuredList

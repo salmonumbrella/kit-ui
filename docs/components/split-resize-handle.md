@@ -2,7 +2,7 @@
 type: Reference
 title: "SplitResizeHandle"
 description: "Keyboard-accessible pane divider from Forge."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-15T19:52:43Z" }
 ---
 
 # SplitResizeHandle

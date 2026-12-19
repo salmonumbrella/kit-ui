@@ -2,7 +2,7 @@
 type: Reference
 title: "CopyCommand"
 description: "Display shell commands in rows that copy on click."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/unknown, at: "2026-12-08T22:41:42Z" }
 ---
 
 # CopyCommand

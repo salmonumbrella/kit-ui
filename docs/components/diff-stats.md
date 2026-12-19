@@ -2,7 +2,7 @@
 type: Reference
 title: "DiffStats"
 description: "The +N −M added/removed line counts, tabular-nums in the mono font, with compact formatting past 1k (+12.3k)."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: claude-code/claude-fable-5, at: "2026-07-01T21:09:20Z" }
 ---
 
 # DiffStats

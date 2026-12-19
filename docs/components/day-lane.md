@@ -2,7 +2,7 @@
 type: Reference
 title: "DayLane"
 description: "One day on a vertical hour axis: items placed and sized by time, overlaps side by side, empty stretches folded, and a strip above the hours for date-only items."
-generated: { by: codex/gpt-6.1-terra, at: "2026-12-19T08:32:03Z" }
+generated: { by: unknown/claude-opus-5-5, at: "2026-11-30T22:04:32Z" }
 ---
 
 # DayLane
