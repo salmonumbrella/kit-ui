@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Utilities"
+description: "Use the utilities exported by kit-ui."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Utilities
 
 All exported from the package root (or the granular `/utils/*` subpaths).

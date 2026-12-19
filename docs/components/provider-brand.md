@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Provider brand"
+description: "Reference for the Provider brand component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Provider brand
 
 `ProviderBrandMark` renders provider identity without authentication behavior.

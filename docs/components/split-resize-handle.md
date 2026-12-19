@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "SplitResizeHandle"
+description: "Reference for the SplitResizeHandle component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # SplitResizeHandle
 
 Keyboard-accessible pane divider from Forge. It owns no layout; it reports

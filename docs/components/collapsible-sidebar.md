@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CollapsibleSidebar + SidebarToggle"
+description: "Reference for the CollapsibleSidebar + SidebarToggle component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # CollapsibleSidebar + SidebarToggle
 
 Sidebar-plus-main layout from Forge: resizable via a `SplitResizeHandle`

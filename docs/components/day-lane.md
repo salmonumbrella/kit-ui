@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "DayLane"
+description: "Reference for the DayLane component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # DayLane
 
 One day on a vertical hour axis: items placed and sized by time, overlaps

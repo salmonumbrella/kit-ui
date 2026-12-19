@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "AdaptiveActionGrid"
+description: "Reference for the AdaptiveActionGrid component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # AdaptiveActionGrid
 
 Responsive container for mixed actions and controls. It keeps a natural-width

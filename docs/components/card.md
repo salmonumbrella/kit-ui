@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Card"
+description: "Reference for the Card component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Card
 
 Bordered surface container with three hierarchy levels. Consolidates the

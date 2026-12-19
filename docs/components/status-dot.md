@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "StatusDot"
+description: "Reference for the StatusDot component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # StatusDot
 
 Tiny presence/status indicator for session lists and tables. Extracted from

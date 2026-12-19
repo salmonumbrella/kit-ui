@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FolderBrowser"
+description: "Reference for the FolderBrowser component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # FolderBrowser
 
 Browse folders inside an app's dialog. The app loads folders, owns the current path and editable text, and passes load errors back so the browser shows them in its list, with an optional Retry.

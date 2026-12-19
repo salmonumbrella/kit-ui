@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Typeahead"
+description: "Reference for the Typeahead component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Typeahead
 
 Filterable select: the closed state is a trigger button. Typing while it has focus

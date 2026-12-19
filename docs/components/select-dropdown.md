@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "SelectDropdown"
+description: "Reference for the SelectDropdown component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # SelectDropdown
 
 Accessible single-select combobox (ARIA `combobox` + `listbox`) with full

@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "MediaViewer"
+description: "Reference for the MediaViewer component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # MediaViewer
 
 The expanded view for images, videos, Mermaid diagrams, and other static

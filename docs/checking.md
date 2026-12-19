@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "kit-ui-check"
+description: "Check consuming projects for component and design token drift."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # kit-ui-check
 
 CLI that scans a project consuming `@kenn-io/kit-ui` for hand-rolled

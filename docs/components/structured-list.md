@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "StructuredList"
+description: "Reference for the StructuredList component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # StructuredList
 
 `StructuredList` presents dense, comparable records in a card surface. Use it when rows share a stable primary, secondary, description, and status anatomy but may need expandable supporting detail.

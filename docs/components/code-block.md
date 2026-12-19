@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CodeBlock + Markdown pipeline"
+description: "Reference for the CodeBlock + Markdown pipeline component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # CodeBlock + Markdown pipeline
 
 Three pieces that compose: a **markdown pipeline**

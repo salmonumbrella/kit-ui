@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Calendar"
+description: "Reference for the Calendar component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Calendar
 
 A single-month date grid: Monday-first weeks (or Sunday-first), month

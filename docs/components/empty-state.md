@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "EmptyState"
+description: "Reference for the EmptyState component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # EmptyState
 
 The empty or unavailable state for a pane, a panel, or a whole page: nothing

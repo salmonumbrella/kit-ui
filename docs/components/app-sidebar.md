@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "AppSidebar"
+description: "Reference for the AppSidebar component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # AppSidebar
 
 A responsive application sidebar. `CollapsibleSidebar` is a layout for any sidebar content, and its parent owns the collapse state and the persisted width. `AppSidebar` instead renders its own navigation from `groups` and collapses itself to a rail or a drawer as its parent element narrows. People can also collapse it to the rail, or expand it, with a button at the foot of the sidebar or with Mod+B, and drag its right edge to resize it. Until they collapse or expand it, the parent's width picks the layout:

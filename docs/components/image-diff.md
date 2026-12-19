@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ImageDiff"
+description: "Reference for the ImageDiff component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # ImageDiff
 
 GitHub-style visual diff viewer for comparing a before image against an after

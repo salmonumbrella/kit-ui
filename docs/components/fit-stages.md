@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FitStages"
+description: "Reference for the FitStages component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # FitStages
 
 Generic multi-breakpoint wrapper: give it renderings of the same control at

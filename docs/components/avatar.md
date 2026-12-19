@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Avatar"
+description: "Reference for the Avatar component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Avatar
 
 A person's or account's picture, or their initials when there is no picture.

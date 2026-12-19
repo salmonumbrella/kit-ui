@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Tabs"
+description: "Reference for the Tabs component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Tabs
 
 A tab list for switching between views of one subject, such as a pull

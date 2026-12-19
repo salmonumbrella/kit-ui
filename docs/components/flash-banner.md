@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FlashBanner"
+description: "Reference for the FlashBanner component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # FlashBanner
 
 Transient toast banner driven by a module-level store. Extracted from

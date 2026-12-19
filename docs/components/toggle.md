@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Toggle"
+description: "Reference for the Toggle component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Toggle
 
 The on/off switch from Forge's diff toolbar, consolidated: a 36×20

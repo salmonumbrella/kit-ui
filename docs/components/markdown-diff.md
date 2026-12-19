@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "MarkdownDiff"
+description: "Reference for the MarkdownDiff component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # MarkdownDiff
 
 DOM-level Markdown rich diff component and utilities (`markdown-diff`,

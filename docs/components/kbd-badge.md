@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "KbdBadge"
+description: "Reference for the KbdBadge component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # KbdBadge
 
 Keyboard-shortcut badge. Hidden automatically on touch devices

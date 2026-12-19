@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "HarnessIcon"
+description: "Reference for the HarnessIcon component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # HarnessIcon
 
 `HarnessIcon` renders the glyph of a coding-agent harness (Claude, Codex via

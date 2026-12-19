@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ThemeToggle"
+description: "Reference for the ThemeToggle component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # ThemeToggle
 
 Ready-made control over the [theme store](../theming.md#theme-store): call

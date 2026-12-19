@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ColorInput"
+description: "Reference for the ColorInput component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # ColorInput
 
 Color field with three ways in: a well that opens the platform color picker,

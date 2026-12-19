@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "DatePicker"
+description: "Reference for the DatePicker component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # DatePicker
 
 A single-date trigger and popover around [Calendar](calendar.md). Use it for

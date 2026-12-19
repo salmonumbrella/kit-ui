@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "BottomDock"
+description: "Reference for the BottomDock component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # BottomDock
 
 Controlled inline bottom panel for detail, log, terminal, and review surfaces.

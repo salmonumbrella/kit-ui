@@ -1,3 +1,10 @@
+---
+type: Explanation
+title: "Menu component research"
+description: "Research the design and implementation of a shared menu component."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Menu component research
 
 Date: 2026-08-26

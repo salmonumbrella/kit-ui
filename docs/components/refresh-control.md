@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "RefreshControl"
+description: "Reference for the RefreshControl component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # RefreshControl
 
 Refresh button plus an "Updated Xm ago" label with built-in auto-refresh.

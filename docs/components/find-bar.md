@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FindBar"
+description: "Reference for the FindBar component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # FindBar
 
 In-content find bar (the Cmd-F strip): search input, "N of M" counter,

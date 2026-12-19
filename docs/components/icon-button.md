@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "IconButton"
+description: "Reference for the IconButton component, including its usage and API."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # IconButton
 
 Square button for a lone icon. The ghost surface suits toolbars and headers;

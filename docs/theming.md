@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Theming"
+description: "Configure kit-ui themes using CSS custom properties."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Theming
 
 kit-ui components read only CSS custom properties — there is no Tailwind and no

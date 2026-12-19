@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Brand Contract"
+description: "Maintain the shared brand contract and generated styles."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+---
+
 # Brand Contract
 
 `src/lib/brand.json` is the editable source for brand colors, type, spacing,
