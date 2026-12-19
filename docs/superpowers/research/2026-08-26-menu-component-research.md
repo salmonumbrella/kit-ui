@@ -2,7 +2,7 @@
 type: Explanation
 title: "Menu component research"
 description: "Research the design and implementation of a shared menu component."
-generated: { by: unknown/unknown, at: "2026-08-27T01:27:07Z" }
+generated: { by: human:mariusvniekerk, at: "2026-08-27T01:27:07Z" }
 ---
 
 # Menu component research

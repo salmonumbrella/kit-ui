@@ -2,7 +2,7 @@
 type: Reference
 title: "IconButton"
 description: "Square button for a lone icon."
-generated: { by: unknown/unknown, at: "2026-12-06T13:44:52Z" }
+generated: { by: human:rodboev, at: "2026-12-06T13:44:52Z" }
 ---
 
 # IconButton

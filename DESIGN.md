@@ -3,7 +3,7 @@ type: Explanation
 title: Kit UI design
 name: kit-ui
 description: Shared Svelte 5 component library for kenn-io frontends — a calm, dense tool surface.
-generated: { by: unknown/unknown, at: "2026-12-08T11:36:06Z" }
+generated: { by: human:rodboev, at: "2026-12-08T11:36:06Z" }
 colors:
   primary: "#1d4ed8"
   workbench-fog: "#f0f0ee"

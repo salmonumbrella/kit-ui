@@ -2,7 +2,7 @@
 type: Reference
 title: "FolderBrowser"
 description: "Browse folders inside an app's dialog."
-generated: { by: unknown/unknown, at: "2026-12-14T23:03:48Z" }
+generated: { by: human:rodboev, at: "2026-12-14T23:03:48Z" }
 ---
 
 # FolderBrowser

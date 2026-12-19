@@ -2,7 +2,7 @@
 type: Reference
 title: "Modal"
 description: "Dialog primitive: overlay + panel + header + scrollable body + optional footer."
-generated: { by: unknown/unknown, at: "2026-12-08T11:36:06Z" }
+generated: { by: human:rodboev, at: "2026-12-08T11:36:06Z" }
 ---
 
 # Modal

@@ -2,7 +2,7 @@
 type: Reference
 title: "CopyButton"
 description: "Icon button that copies text and flashes a check mark."
-generated: { by: unknown/unknown, at: "2026-12-08T02:14:43Z" }
+generated: { by: human:rodboev, at: "2026-12-08T02:14:43Z" }
 ---
 
 # CopyButton

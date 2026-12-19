@@ -2,7 +2,7 @@
 type: Reference
 title: "FindBar"
 description: 'In-content find bar (the Cmd-F strip): search input, "N of M" counter, previous/next arrows, and a close button.'
-generated: { by: unknown/unknown, at: "2026-11-27T10:36:31Z" }
+generated: { by: human:rodboev, at: "2026-11-27T10:36:31Z" }
 ---
 
 # FindBar

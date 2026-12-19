@@ -2,7 +2,7 @@
 type: Reference
 title: "Typeahead"
 description: "Choose an option from a filterable, keyboard-accessible list."
-generated: { by: unknown/unknown, at: "2026-12-17T13:32:04Z" }
+generated: { by: human:rodboev, at: "2026-12-17T13:32:04Z" }
 ---
 
 # Typeahead

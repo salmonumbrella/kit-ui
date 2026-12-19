@@ -2,7 +2,7 @@
 type: Reference
 title: "CopyCommand"
 description: "Display shell commands in rows that copy on click."
-generated: { by: unknown/unknown, at: "2026-12-08T22:41:42Z" }
+generated: { by: human:rodboev, at: "2026-12-08T22:41:42Z" }
 ---
 
 # CopyCommand

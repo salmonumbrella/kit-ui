@@ -2,7 +2,7 @@
 type: Reference
 title: "AppSidebar"
 description: "Render a responsive navigation sidebar with application-controlled collapse state."
-generated: { by: unknown/unknown, at: "2026-12-12T12:56:30Z" }
+generated: { by: human:rodboev, at: "2026-12-12T12:56:30Z" }
 ---
 
 # AppSidebar

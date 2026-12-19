@@ -2,7 +2,7 @@
 type: Guide
 title: "Brand Contract"
 description: "Maintain the shared brand contract and generated styles."
-generated: { by: unknown/unknown, at: "2026-07-29T12:44:24Z" }
+generated: { by: human:cpcloud, at: "2026-07-29T12:44:24Z" }
 ---
 
 # Brand Contract

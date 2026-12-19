@@ -2,7 +2,7 @@
 type: Reference
 title: "ShortcutSheet"
 description: "A help dialog listing an app's keyboard shortcuts."
-generated: { by: unknown/unknown, at: "2026-12-13T05:30:23Z" }
+generated: { by: human:rodboev, at: "2026-12-13T05:30:23Z" }
 ---
 
 # ShortcutSheet
