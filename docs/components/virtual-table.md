@@ -2,7 +2,7 @@
 type: Reference
 title: "VirtualTable"
 description: "Render long tables efficiently by keeping only visible rows in the DOM."
-generated: { by: codex/gpt-6.3-astra, at: "2026-12-15T19:52:43Z", x-model-estimated: true }
+generated: { by: codex/gpt-6.3-astra, at: "2026-12-15T19:52:43Z" }
 ---
 
 # VirtualTable
