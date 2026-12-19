@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Table + TableHeaderCell + TableSort"
+description: "Compose a data table with sortable headers, scrolling, and row styling."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-15T19:52:43Z" }
+---
+
 # Table + TableHeaderCell + TableSort
 
 Data-table primitives consolidating Forge's `JobTable` and agentsview's

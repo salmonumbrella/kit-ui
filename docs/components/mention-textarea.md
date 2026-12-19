@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "MentionTextarea"
+description: "Enter text with inline mention autocomplete backed by an application search function."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T02:35:54Z" }
+---
+
 # MentionTextarea
 
 Textarea with inline mention autocomplete: typing the trigger character at a

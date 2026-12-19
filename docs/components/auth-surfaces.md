@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Auth Surfaces"
+description: "PageFrame, FormField, and Notice share the visual structure used by application-owned account pages and hosted authentication screens."
+generated: { by: human:rodboev, at: "2026-12-08T16:33:16Z" }
+---
+
 # Auth Surfaces
 
 `PageFrame`, `FormField`, and `Notice` share the visual structure used by

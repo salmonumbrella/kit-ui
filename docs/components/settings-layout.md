@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "SettingsLayout"
+description: "Categorized settings shell: a sidebar of categories on the left and a scrollable content pane on the right, with an optional footer pinned below the content (save/cancel actions)."
+generated: { by: human:rodboev, at: "2026-12-12T21:52:41Z" }
+---
+
 # SettingsLayout
 
 Categorized settings shell: a sidebar of categories on the left and a

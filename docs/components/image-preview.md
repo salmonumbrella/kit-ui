@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ImagePreview"
+description: "Image file preview panel: a contain-fit image centered on a checkerboard backdrop, with click-to-expand into MediaViewer and a built-in failure state."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-03T23:07:34Z" }
+---
+
 # ImagePreview
 
 Image file preview panel: a contain-fit image centered on a checkerboard

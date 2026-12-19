@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "RefreshControl"
+description: 'Refresh button plus an "Updated Xm ago" label with built-in auto-refresh.'
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-10T20:39:53Z" }
+---
+
 # RefreshControl
 
 Refresh button plus an "Updated Xm ago" label with built-in auto-refresh.

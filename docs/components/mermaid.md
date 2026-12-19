@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Mermaid diagrams (`utils/markdown-mermaid`)"
+description: "Opt-in mermaid rendering for markdown documents, consolidated from Forge's frontend."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-09T10:05:01Z" }
+---
+
 # Mermaid diagrams (`utils/markdown-mermaid`)
 
 Opt-in mermaid rendering for markdown documents, consolidated from

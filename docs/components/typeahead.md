@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Typeahead"
+description: "Choose an option from a filterable, keyboard-accessible list."
+generated: { by: human:rodboev, at: "2026-12-17T13:32:04Z" }
+---
+
 # Typeahead
 
 Filterable select: the closed state is a trigger button. Typing while it has focus

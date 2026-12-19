@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "StatusBar"
+description: "Fixed-height bottom app bar: var(--status-bar-height) (24px) tall, surface background, top border, muted --font-size-2xs text."
+generated: { by: human:mariusvniekerk, at: "2026-07-03T01:55:53Z" }
+---
+
 # StatusBar
 
 Fixed-height bottom app bar: `var(--status-bar-height)` (24px) tall, surface

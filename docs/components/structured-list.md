@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "StructuredList"
+description: "StructuredList presents dense, comparable records in a card surface."
+generated: { by: human:rodboev, at: "2026-12-08T16:33:16Z" }
+---
+
 # StructuredList
 
 `StructuredList` presents dense, comparable records in a card surface. Use it when rows share a stable primary, secondary, description, and status anatomy but may need expandable supporting detail.

@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ThemePicker"
+description: "Cards for choosing a named theme."
+generated: { by: human:rodboev, at: "2026-12-06T13:44:52Z" }
+---
+
 # ThemePicker
 
 Cards for choosing a [named theme](../theming.md#pluggable-themes). Each card

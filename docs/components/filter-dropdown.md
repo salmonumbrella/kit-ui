@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FilterDropdown"
+description: "Sectioned filter/sort/menu popover with an active badge, optional search, per-item counts, bulk actions, and a reset row."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-13T19:37:21Z" }
+---
+
 # FilterDropdown
 
 Sectioned filter/sort/menu popover with an active badge, optional search,

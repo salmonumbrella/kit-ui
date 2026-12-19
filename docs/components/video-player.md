@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "VideoPlayer"
+description: "A video player with its own control bar: play, mute, volume, the time, a seek bar, playback speed, an expand control, and full screen."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-31T14:15:54Z" }
+---
+
 # VideoPlayer
 
 A video player with its own control bar: play, mute, volume, the time, a

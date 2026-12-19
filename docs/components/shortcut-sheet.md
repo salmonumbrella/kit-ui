@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ShortcutSheet"
+description: "A help dialog listing an app's keyboard shortcuts."
+generated: { by: human:rodboev, at: "2026-12-13T05:30:23Z" }
+---
+
 # ShortcutSheet
 
 A help dialog listing an app's keyboard shortcuts. It extends [Modal](modal.md)

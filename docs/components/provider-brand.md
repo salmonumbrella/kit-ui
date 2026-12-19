@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Provider brand"
+description: "Display provider marks and buttons while the application controls authentication."
+generated: { by: human:cpcloud, at: "2026-07-31T19:18:01Z" }
+---
+
 # Provider brand
 
 `ProviderBrandMark` renders provider identity without authentication behavior.

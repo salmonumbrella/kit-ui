@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CopyButton"
+description: "Icon button that copies text and flashes a check mark."
+generated: { by: human:rodboev, at: "2026-12-08T02:14:43Z" }
+---
+
 # CopyButton
 
 Icon button that copies text and flashes a check mark. Extracted from

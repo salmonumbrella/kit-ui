@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CollapsibleSidebar + SidebarToggle"
+description: "Sidebar-plus-main layout from Forge: resizable via a SplitResizeHandle divider, collapsible to a thin strip with an expand toggle."
+generated: { by: human:mariusvniekerk, at: "2026-07-03T01:55:53Z" }
+---
+
 # CollapsibleSidebar + SidebarToggle
 
 Sidebar-plus-main layout from Forge: resizable via a `SplitResizeHandle`

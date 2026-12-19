@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Browser tests"
+description: "Run and understand the browser test suite for kit-ui."
+generated: { by: human:rodboev, at: "2026-12-13T05:31:00Z" }
+---
+
 # Browser tests
 
 Playwright suite driving the demo gallery in real Chromium — the

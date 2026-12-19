@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "HarnessIcon"
+description: "HarnessIcon renders the glyph of a coding-agent harness (Claude, Codex via the OpenAI mark, Gemini, …) as a square, monochrome icon."
+generated: { by: codex/gpt-6.2-sol, at: "2026-12-04T23:41:42Z" }
+---
+
 # HarnessIcon
 
 `HarnessIcon` renders the glyph of a coding-agent harness (Claude, Codex via

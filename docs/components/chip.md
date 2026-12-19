@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Chip"
+description: "Status or label badge with semantic tones and an optional interactive button."
+generated: { by: claude-code/claude-fable-5, at: "2026-07-02T13:51:04Z" }
+---
+
 # Chip
 
 Small status/label badge. Renders a `<span>`, or a `<button>` when

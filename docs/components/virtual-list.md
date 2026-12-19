@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "VirtualList"
+description: "Windowed list for long datasets (sessions, log lines, table rows): only the visible slice plus overscan rows exist in the DOM."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-10T20:39:53Z" }
+---
+
 # VirtualList
 
 Windowed list for long datasets (sessions, log lines, table rows): only the

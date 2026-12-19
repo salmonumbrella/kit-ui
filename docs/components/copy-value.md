@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CopyValue"
+description: "An outlined value inside a sentence that copies when clicked, or with Enter or Space."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-14T19:31:07Z" }
+---
+
 # CopyValue
 
 An outlined value inside a sentence that copies when clicked, or with Enter or Space. Dragging across the value selects its text without copying. The box is as wide as the value plus a copy icon on the right. The icon is dimmed at rest, turns full strength on hover or focus, and is always full strength on touch devices; only its opacity changes, so the box never moves. After a copy, a check or red alert icon replaces the icon for 1.5 seconds, and screen readers hear "Copied" or the failure message. On failure, the tooltip shows the failure message. In a narrow parent, the value truncates with an ellipsis.

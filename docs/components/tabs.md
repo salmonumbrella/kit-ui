@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Tabs"
+description: "A tab list for switching between views of one subject, such as a pull request's conversation, commits, and files."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-23T14:23:59Z" }
+---
+
 # Tabs
 
 A tab list for switching between views of one subject, such as a pull

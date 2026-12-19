@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "BottomDock"
+description: "Controlled inline bottom panel for detail, log, terminal, and review surfaces."
+generated: { by: human:rodboev, at: "2026-12-09T17:07:37Z" }
+---
+
 # BottomDock
 
 Controlled inline bottom panel for detail, log, terminal, and review surfaces.

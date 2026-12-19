@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "AdaptiveActionGrid"
+description: "Responsive container for mixed actions and controls."
+generated: { by: codex/gpt-6-astra, at: "2026-10-12T20:18:20Z" }
+---
+
 # AdaptiveActionGrid
 
 Responsive container for mixed actions and controls. It keeps a natural-width

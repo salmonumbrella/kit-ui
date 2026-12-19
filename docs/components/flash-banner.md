@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FlashBanner"
+description: "Transient toast banner driven by a module-level store."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-26T21:38:20Z" }
+---
+
 # FlashBanner
 
 Transient toast banner driven by a module-level store. Extracted from

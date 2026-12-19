@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "TopBar"
+description: "App header bar: reserved left/right regions, an optional centered search slot, and primary-nav tab buttons that auto-collapse into a SelectDropdown by measurement — a hidden probe always renders the full tab row, and the tabs collapse the moment that row would no longer fit."
+generated: { by: human:rodboev, at: "2026-12-13T05:32:40Z" }
+---
+
 # TopBar
 
 App header bar: reserved left/right regions, an optional centered search

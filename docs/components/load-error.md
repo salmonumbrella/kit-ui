@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "LoadError"
+description: "The message for a pane or page whose content failed to load."
+generated: { by: human:rodboev, at: "2026-12-13T05:31:00Z" }
+---
+
 # LoadError
 
 The message for a pane or page whose content failed to load. It replaces the

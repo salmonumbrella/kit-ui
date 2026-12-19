@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "MarkdownDiff"
+description: "Compare rendered Markdown using inline or side-by-side rich diffs."
+generated: { by: antigravity/gemini-4-neon, at: "2026-12-14T11:49:03Z" }
+---
+
 # MarkdownDiff
 
 DOM-level Markdown rich diff component and utilities (`markdown-diff`,

@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CommandPalette + keyboard shortcuts"
+description: "Two pieces that compose: a shortcut system (combo parsing, platform mod resolution, scope stacking) and a CommandPalette overlay driven by app-provided commands."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-14T02:36:57Z" }
+---
+
 # CommandPalette + keyboard shortcuts
 
 Two pieces that compose: a **shortcut system** (combo parsing, platform

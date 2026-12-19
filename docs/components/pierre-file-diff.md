@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "PierreFileDiff (`@kenn-io/kit-ui/pierre-diff`)"
+description: "Source/code diff viewer backed by @pierre/diffs."
+generated: { by: antigravity/gemini-4-neon, at: "2026-12-14T11:49:03Z" }
+---
+
 # PierreFileDiff (`@kenn-io/kit-ui/pierre-diff`)
 
 Source/code diff viewer backed by `@pierre/diffs`. Extracted from Forge's

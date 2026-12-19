@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "DetailDrawer"
+description: 'Right-side slide-in detail panel over a dimmed overlay — the "click a row, inspect the item" pattern.'
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-15T23:54:25Z" }
+---
+
 # DetailDrawer
 
 Right-side slide-in detail panel over a dimmed overlay — the "click a row,

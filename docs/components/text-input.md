@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "TextInput / SearchInput"
+description: "Use bordered text fields with shared sizing, focus, and validation styles."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-03T20:01:12Z" }
+---
+
 # TextInput / SearchInput
 
 The bordered text-field primitives. `TextInput` is the base: a wrapper that

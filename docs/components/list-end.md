@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ListEnd and loading on scroll"
+description: "ListEnd watches the end of a list and requests the next batch half a scroll box ahead of view; inside a VirtualTable, as soon as the end row is rendered, which is within overscan rows of view."
+generated: { by: human:rodboev, at: "2026-11-18T03:58:44Z" }
+---
+
 # ListEnd and loading on scroll
 
 `ListEnd` watches the end of a list and requests the next batch half a scroll box ahead of view; inside a `VirtualTable`, as soon as the end row is rendered, which is within `overscan` rows of view. It shows a spinner while loading and a failure with Retry when the failure is retryable. It renders an `li` by default; set `columns` to render a table row with one cell spanning those columns.

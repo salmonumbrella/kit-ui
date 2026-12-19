@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ScrollBox"
+description: "Zero-gutter scroll container that hides the native scrollbar and renders floating overlay thumbs on top of the viewport edge while preserving native wheel, trackpad, touch, keyboard, scroll-anchoring, and programmatic scrolling."
+generated: { by: antigravity/gemini-4-neon, at: "2026-11-26T17:57:03Z" }
+---
+
 # ScrollBox
 
 Zero-gutter scroll container that hides the native scrollbar and renders

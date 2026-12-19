@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Timeline, TimelineItem, CommentCard"
+description: "Display conversation events and comments in a timeline with a connecting rail."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-09-29T13:53:28Z" }
+---
+
 # Timeline, TimelineItem, CommentCard
 
 The presentational compound behind PR/issue conversation views

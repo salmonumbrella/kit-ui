@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "PageHeader"
+description: "The title block at the top of a page: an optional back link or breadcrumbs, the title with an optional status beside it, a muted description, and trailing actions."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-30T22:33:28Z" }
+---
+
 # PageHeader
 
 The title block at the top of a page: an optional back link or breadcrumbs,

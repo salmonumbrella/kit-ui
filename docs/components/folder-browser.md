@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "FolderBrowser"
+description: "Browse folders inside an app's dialog."
+generated: { by: human:rodboev, at: "2026-12-14T23:03:48Z" }
+---
+
 # FolderBrowser
 
 Browse folders inside an app's dialog. The app loads folders, owns the current path and editable text, and passes load errors back so the browser shows them in its list, with an optional Retry.

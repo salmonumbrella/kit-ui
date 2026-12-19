@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "KbdBadge"
+description: "Keyboard-shortcut badge that hides automatically on touch devices."
+generated: { by: human:rodboev, at: "2026-11-05T18:37:56Z" }
+---
+
 # KbdBadge
 
 Keyboard-shortcut badge. Hidden automatically on touch devices

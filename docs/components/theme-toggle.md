@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ThemeToggle"
+description: "Ready-made control over the theme store: call initTheme() once at startup and drop a ThemeToggle anywhere."
+generated: { by: claude-code/claude-fable-5, at: "2026-07-02T01:19:11Z" }
+---
+
 # ThemeToggle
 
 Ready-made control over the [theme store](../theming.md#theme-store): call

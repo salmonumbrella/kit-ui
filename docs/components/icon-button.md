@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "IconButton"
+description: "Square button for a lone icon."
+generated: { by: human:rodboev, at: "2026-12-06T13:44:52Z" }
+---
+
 # IconButton
 
 Square button for a lone icon. The ghost surface suits toolbars and headers;

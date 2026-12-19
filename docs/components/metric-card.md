@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "MetricCard"
+description: "Display a dashboard metric with its label, value, supporting detail, and source."
+generated: { by: codex/gpt-5.6-sol, at: "2026-08-21T11:57:23Z" }
+---
+
 # MetricCard
 
 Dashboard metric surface with a deliberate vertical hierarchy. Use it when a

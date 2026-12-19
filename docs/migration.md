@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Migrating Forge and agentsview to kit-ui"
+description: "Migrate Forge and agentsview from local components to kit-ui."
+generated: { by: codex/gpt-5.6-sol, at: "2026-07-15T16:32:15Z" }
+---
+
 # Migrating Forge and agentsview to kit-ui
 
 A step-by-step guide for an agent (or human) converting an app to consume

@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "kit-ui-check"
+description: "Check consuming projects for component and design token drift."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-17T12:27:50Z" }
+---
+
 # kit-ui-check
 
 CLI that scans a project consuming `@kenn-io/kit-ui` for hand-rolled

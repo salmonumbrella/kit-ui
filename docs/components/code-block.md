@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CodeBlock + Markdown pipeline"
+description: "Three pieces that compose: a markdown pipeline (utils/markdown — marked → shiki → DOMPurify), a CodeBlock component for standalone code, and a Markdown component that renders a whole document."
+generated: { by: human:rodboev, at: "2026-12-15T00:28:01Z" }
+---
+
 # CodeBlock + Markdown pipeline
 
 Three pieces that compose: a **markdown pipeline**

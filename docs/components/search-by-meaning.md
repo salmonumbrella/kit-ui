@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Search by meaning"
+description: "Present semantic search setup and activation hints in application settings and results."
+generated: { by: human:rodboev, at: "2026-12-06T21:45:07Z" }
+---
+
 # Search by meaning
 
 `SearchByMeaningRow` shows search setup in Settings. `SearchByMeaningHint` offers the same Turn on action under keyword-only results. Apps map kit's search setup status to the row's `state` prop and handle both callbacks.

@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Disclosure + Accordion"
+description: "Disclosure is a collapsible section built on the native <details> element."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-23T14:23:59Z" }
+---
+
 # Disclosure + Accordion
 
 `Disclosure` is a collapsible section built on the native `<details>`

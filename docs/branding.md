@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Brand Contract"
+description: "Maintain the shared brand contract and generated styles."
+generated: { by: human:cpcloud, at: "2026-07-29T12:44:24Z" }
+---
+
 # Brand Contract
 
 `src/lib/brand.json` is the editable source for brand colors, type, spacing,

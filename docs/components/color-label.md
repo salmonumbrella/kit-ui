@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ColorLabel"
+description: "Pill label with an arbitrary hex background (GitHub-label style) that picks dark or white text by WCAG contrast ratio."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T17:09:23Z" }
+---
+
 # ColorLabel
 
 Pill label with an arbitrary hex background (GitHub-label style) that picks

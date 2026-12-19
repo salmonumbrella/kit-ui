@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "SplitResizeHandle"
+description: "Keyboard-accessible pane divider from Forge."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-15T19:52:43Z" }
+---
+
 # SplitResizeHandle
 
 Keyboard-accessible pane divider from Forge. It owns no layout; it reports

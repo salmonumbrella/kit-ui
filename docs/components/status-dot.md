@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "StatusDot"
+description: "Tiny presence/status indicator for session lists and tables."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-10T21:28:35Z" }
+---
+
 # StatusDot
 
 Tiny presence/status indicator for session lists and tables. Extracted from

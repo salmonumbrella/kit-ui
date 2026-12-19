@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Card"
+description: "Bordered surface container with three hierarchy levels."
+generated: { by: claude-code/claude-fable-5-2, at: "2026-11-10T20:39:53Z" }
+---
+
 # Card
 
 Bordered surface container with three hierarchy levels. Consolidates the

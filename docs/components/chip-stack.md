@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ChipStack"
+description: 'Collapsing row for chips, badges, or small buttons: items past maxVisible fold behind a "+N" expander chip that toggles them open.'
+generated: { by: claude-code/claude-fable-5, at: "2026-07-01T21:09:20Z" }
+---
+
 # ChipStack
 
 Collapsing row for chips, badges, or small buttons: items past `maxVisible`

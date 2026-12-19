@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "ImageDiff"
+description: "GitHub-style visual diff viewer for comparing a before image against an after image across four modes: 2-up, Swipe, Onion skin, and Difference."
+generated: { by: antigravity/gemini-4-neon, at: "2026-12-15T18:20:28Z" }
+---
+
 # ImageDiff
 
 GitHub-style visual diff viewer for comparing a before image against an after

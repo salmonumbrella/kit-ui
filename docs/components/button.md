@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Button"
+description: "Action button with semantic tone × visual-weight surface × size variants."
+generated: { by: human:rodboev, at: "2026-12-12T23:51:11Z" }
+---
+
 # Button
 
 Action button with semantic **tone** × visual-weight **surface** × **size**

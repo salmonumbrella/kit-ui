@@ -1,3 +1,10 @@
+---
+type: Guide
+title: "Utilities"
+description: "Shared helpers for clipboard, positioning, focus, formatting, settings, and deterministic screenshots."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-17T12:27:50Z" }
+---
+
 # Utilities
 
 All exported from the package root (or the granular `/utils/*` subpaths).

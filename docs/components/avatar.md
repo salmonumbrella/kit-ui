@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Avatar"
+description: "A person's or account's picture, or their initials when there is no picture."
+generated: { by: unknown/claude-opus-5-5, at: "2026-11-12T17:16:26Z" }
+---
+
 # Avatar
 
 A person's or account's picture, or their initials when there is no picture.

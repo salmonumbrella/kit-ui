@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "SelectDropdown"
+description: "Accessible single-select combobox (ARIA combobox + listbox) with full keyboard navigation: arrows move the highlight, Enter/Space selects, Escape closes and refocuses the trigger."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-11-11T22:37:18Z" }
+---
+
 # SelectDropdown
 
 Accessible single-select combobox (ARIA `combobox` + `listbox`) with full

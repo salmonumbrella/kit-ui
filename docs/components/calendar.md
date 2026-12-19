@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "Calendar"
+description: "A single-month date grid with paging, keyboard navigation, range highlights, and a horizontal month strip."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-12T02:51:28Z" }
+---
+
 # Calendar
 
 A single-month date grid: Monday-first weeks (or Sunday-first), month

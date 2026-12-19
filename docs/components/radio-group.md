@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "RadioGroup"
+description: "A short list of mutually exclusive choices for forms and dialogs: a <fieldset> whose <legend> names the group, then one option per line."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-10-27T13:27:35Z" }
+---
+
 # RadioGroup
 
 A short list of mutually exclusive choices for forms and dialogs: a

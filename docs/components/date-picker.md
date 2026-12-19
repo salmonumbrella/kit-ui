@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "DatePicker"
+description: "A single-date trigger and popover around Calendar."
+generated: { by: claude-code/claude-opus-5-5, at: "2026-12-12T02:51:28Z" }
+---
+
 # DatePicker
 
 A single-date trigger and popover around [Calendar](calendar.md). Use it for

@@ -1,3 +1,10 @@
+---
+type: Reference
+title: "CopyCommand"
+description: "Display shell commands in rows that copy on click."
+generated: { by: human:rodboev, at: "2026-12-08T22:41:42Z" }
+---
+
 # CopyCommand
 
 Shell commands, one per row. Trailing whitespace is removed before display and
