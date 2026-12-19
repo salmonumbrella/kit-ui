@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Table + TableHeaderCell + TableSort"
-description: "Reference for the Table + TableHeaderCell + TableSort component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Compose a data table with sortable headers, scrolling, and row styling."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Table + TableHeaderCell + TableSort

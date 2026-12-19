@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "ImagePreview"
-description: "Reference for the ImagePreview component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Image file preview panel: a contain-fit image centered on a checkerboard backdrop, with click-to-expand into MediaViewer and a built-in failure state."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ImagePreview

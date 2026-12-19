@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "CodeBlock + Markdown pipeline"
-description: "Reference for the CodeBlock + Markdown pipeline component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Three pieces that compose: a markdown pipeline (utils/markdown — marked → shiki → DOMPurify), a CodeBlock component for standalone code, and a Markdown component that renders a whole document."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # CodeBlock + Markdown pipeline

@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "PageHeader"
-description: "Reference for the PageHeader component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "The title block at the top of a page: an optional back link or breadcrumbs, the title with an optional status beside it, a muted description, and trailing actions."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # PageHeader

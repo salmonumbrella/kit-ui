@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "CommandPalette + keyboard shortcuts"
-description: "Reference for the CommandPalette + keyboard shortcuts component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Two pieces that compose: a shortcut system (combo parsing, platform mod resolution, scope stacking) and a CommandPalette overlay driven by app-provided commands."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # CommandPalette + keyboard shortcuts

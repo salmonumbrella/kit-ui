@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "FilterDropdown"
-description: "Reference for the FilterDropdown component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Sectioned filter/sort/menu popover with an active badge, optional search, per-item counts, bulk actions, and a reset row."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # FilterDropdown

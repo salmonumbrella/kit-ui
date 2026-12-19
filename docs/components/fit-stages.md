@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "FitStages"
-description: "Reference for the FitStages component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Generic multi-breakpoint wrapper: give it renderings of the same control at decreasing widths (richest first, most compact last) and it shows the first one that fits — by measurement, not media queries."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # FitStages

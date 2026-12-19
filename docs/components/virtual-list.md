@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "VirtualList"
-description: "Reference for the VirtualList component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Windowed list for long datasets (sessions, log lines, table rows): only the visible slice plus overscan rows exist in the DOM."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # VirtualList

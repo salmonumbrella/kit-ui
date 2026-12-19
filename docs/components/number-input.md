@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "NumberInput"
-description: "Reference for the NumberInput component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "A numeric field built on TextInput, so it has the same sizes, border, sunken fill, focus ring, and invalid and disabled states."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # NumberInput

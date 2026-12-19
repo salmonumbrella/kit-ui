@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "ThemePicker"
-description: "Reference for the ThemePicker component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Cards for choosing a named theme."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ThemePicker

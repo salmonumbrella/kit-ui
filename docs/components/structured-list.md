@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "StructuredList"
-description: "Reference for the StructuredList component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "StructuredList presents dense, comparable records in a card surface."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # StructuredList

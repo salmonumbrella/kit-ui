@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "ChipStack"
-description: "Reference for the ChipStack component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Collapsing row for chips, badges, or small buttons: items past maxVisible fold behind a \"+N\" expander chip that toggles them open."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ChipStack

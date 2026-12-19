@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "ColorLabel"
-description: "Reference for the ColorLabel component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Pill label with an arbitrary hex background (GitHub-label style) that picks dark or white text by WCAG contrast ratio."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # ColorLabel

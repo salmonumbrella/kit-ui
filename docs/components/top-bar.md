@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "TopBar"
-description: "Reference for the TopBar component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "App header bar: reserved left/right regions, an optional centered search slot, and primary-nav tab buttons that auto-collapse into a SelectDropdown by measurement — a hidden probe always renders the full tab row, and the tabs collapse the moment that row would no longer fit."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # TopBar

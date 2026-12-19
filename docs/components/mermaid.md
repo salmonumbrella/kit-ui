@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Mermaid diagrams (`utils/markdown-mermaid`)"
-description: "Reference for the Mermaid diagrams (`utils/markdown-mermaid`) component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Opt-in mermaid rendering for markdown documents, consolidated from Forge's frontend."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Mermaid diagrams (`utils/markdown-mermaid`)

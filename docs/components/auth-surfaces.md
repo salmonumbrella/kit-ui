@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Auth Surfaces"
-description: "Reference for the Auth Surfaces component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "PageFrame, FormField, and Notice share the visual structure used by application-owned account pages and hosted authentication screens."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Auth Surfaces

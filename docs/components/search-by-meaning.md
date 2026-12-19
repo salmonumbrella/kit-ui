@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Search by meaning"
-description: "Reference for the Search by meaning component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Present semantic search setup and activation hints in application settings and results."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Search by meaning

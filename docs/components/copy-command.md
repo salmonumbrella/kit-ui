@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "CopyCommand"
-description: "Reference for the CopyCommand component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Display shell commands in rows that copy on click."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # CopyCommand

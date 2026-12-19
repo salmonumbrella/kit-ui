@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "VideoPlayer"
-description: "Reference for the VideoPlayer component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "A video player with its own control bar: play, mute, volume, the time, a seek bar, playback speed, an expand control, and full screen."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # VideoPlayer

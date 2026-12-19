@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Disclosure + Accordion"
-description: "Reference for the Disclosure + Accordion component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Disclosure is a collapsible section built on the native <details> element."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Disclosure + Accordion

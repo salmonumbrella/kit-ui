@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "EmptyState"
-description: "Reference for the EmptyState component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "The empty or unavailable state for a pane, a panel, or a whole page: nothing saved yet, no rows for these filters, nothing selected, or a feature this server does not offer."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # EmptyState

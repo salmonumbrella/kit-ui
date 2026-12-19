@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "Checkbox"
-description: "Reference for the Checkbox component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Forge's TreeCheckbox recipe, consolidated: a 16px drawn box layered over a real focusable <input type=\"checkbox\">, accent-blue fill, and a surface-colored SVG check (the solid-button ink discipline, so it clears contrast in both modes)."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # Checkbox

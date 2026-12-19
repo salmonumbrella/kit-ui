@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "LoadError"
-description: "Reference for the LoadError component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "The message for a pane or page whose content failed to load."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # LoadError

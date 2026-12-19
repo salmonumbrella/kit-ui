@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "TextInput / SearchInput"
-description: "Reference for the TextInput / SearchInput component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Use bordered text fields with shared sizing, focus, and validation styles."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # TextInput / SearchInput

@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "RadioGroup"
-description: "Reference for the RadioGroup component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "A short list of mutually exclusive choices for forms and dialogs: a <fieldset> whose <legend> names the group, then one option per line."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # RadioGroup

@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "SegmentedControl"
-description: "Reference for the SegmentedControl component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Inline value selector (the \"All / PRs / Issues\" pattern Forge repeated as segmented-control/seg-btn markup in ActivityFeed, ActivitySettings, and the repo browser)."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # SegmentedControl

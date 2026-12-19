@@ -1,8 +1,8 @@
 ---
 type: Reference
 title: "PierreFileDiff (`@kenn-io/kit-ui/pierre-diff`)"
-description: "Reference for the PierreFileDiff (`@kenn-io/kit-ui/pierre-diff`) component, including its usage and API."
-generated: { by: codex/gpt-6, at: "2026-12-19T08:30:11Z" }
+description: "Source/code diff viewer backed by @pierre/diffs."
+generated: { by: codex/gpt-6, at: "2026-12-19T08:32:03Z" }
 ---
 
 # PierreFileDiff (`@kenn-io/kit-ui/pierre-diff`)
