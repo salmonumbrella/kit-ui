@@ -17,6 +17,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  docs:
+    name: Documentation metadata
+    if: github.event_name == 'pull_request'
+    runs-on: namespace-profile-linux-4cpu
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7.1.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+
+      - name: Check changed Markdown
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/check-docs.sh "$BASE_SHA"
+
   checks:
     name: Check, unit tests, build
     runs-on: namespace-profile-linux-4cpu

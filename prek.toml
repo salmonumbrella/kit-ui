@@ -33,6 +33,7 @@ hooks = [
     "pre-push",
   ], priority = 3 },
   { id = "format", name = "format repository", language = "system", entry = "bun run fmt", always_run = true, pass_filenames = false, priority = 4 },
+  { id = "docs", name = "check documentation metadata", language = "system", entry = "bun run check:docs", files = '(?i)\.md$', pass_filenames = false, priority = 5 },
   { id = "format-check", name = "check formatting", language = "system", entry = "bun run fmt:check", always_run = true, pass_filenames = false, stages = [
     "pre-push",
   ], priority = 10 },

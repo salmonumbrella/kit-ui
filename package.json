@@ -176,6 +176,7 @@
     "generate:brand": "bun scripts/generate-brand.ts",
     "generate:visual-guide": "bun scripts/generate-visual-styling-guide.ts",
     "generate:types": "bun scripts/declarations.ts generate",
+    "check:docs": "bash scripts/check-docs.sh",
     "check:usage": "node bin/kit-ui-check.mjs src/demo && node bin/kit-ui-check.mjs src/lib --rules rounded-side-stripe,no-math-random",
     "fmt": "vp fmt -c .oxfmtrc.json . '!dist/**' '!types/**' '!test-results/**' --no-error-on-unmatched-pattern",
     "fmt:check": "vp fmt --check -c .oxfmtrc.json . '!dist/**' '!types/**' '!test-results/**' --no-error-on-unmatched-pattern",
