@@ -1,8 +1,52 @@
-# kit-ui
+<p align="center">
+  <img src="src/lib/brand-assets/logo.svg" width="160" height="160" alt="kit-ui logo">
+</p>
 
-Shared Svelte 5 component library for kenn-io frontends, consolidated from
-existing consumer apps. Plain CSS with design tokens (no Tailwind), runes-mode
-Svelte, TypeScript strict.
+<h1 align="center">kit-ui</h1>
+
+<p align="center">
+  <a href="https://www.typescriptlang.org"><img src="https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&amp;logoColor=white" alt="TypeScript 6"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-yellow.svg" alt="License: Apache-2.0"></a>
+  <a href="https://kit-ui.vercel.app"><img src="https://img.shields.io/badge/Docs-kit--ui.vercel.app-blue" alt="Docs"></a>
+  <a href="https://discord.gg/fDnmxB8Wkq"><img src="https://img.shields.io/badge/Discord-Join-5865F2?logo=discord&amp;logoColor=white" alt="Discord"></a>
+</p>
+
+<p align="center">
+  <a href="docs/components">Documentation</a> ·
+  <a href="#install">Setup Guide</a> ·
+  <a href="https://kit-ui.vercel.app">Component Gallery</a>
+</p>
+
+**The shared Svelte 5 component library for kenn-io frontends.**
+
+kit-ui gives kenn-io apps one set of buttons, menus, dialogs, tables, and page
+layouts, consolidated from existing consumer apps. Components are runes-mode
+Svelte in strict TypeScript, styled with plain CSS and design tokens (no
+Tailwind).
+
+<p align="center">
+  <img src=".github/assets/component-gallery.png" alt="The kit-ui component gallery showing sortable tables with status chips and row buttons.">
+</p>
+
+## What you can do
+
+- **Build app screens from shared parts.** Use controls, overlays, navigation,
+  data tables, and Markdown and code rendering from one package. See
+  [Components](#components).
+- **Match your app's look.** Restyle everything through CSS design tokens, with
+  light, dark, and high-contrast modes and optional built-in themes. See the
+  [theming guide](docs/theming.md).
+- **Add keyboard shortcuts.** Register scoped shortcuts and show them in a
+  command palette or help sheet. See the
+  [shortcut system](docs/components/command-palette.md#shortcut-system-utilsshortcuts).
+- **Handle long lists.** Render only the rows on screen with
+  [VirtualList](docs/components/virtual-list.md) and
+  [VirtualTable](docs/components/virtual-table.md).
+- **Keep apps consistent.** Run `kit-ui-check` in CI to catch hand-rolled copies
+  of these components and raw palette colors. See [Checking](docs/checking.md).
+- **Try components live.** Browse demos and usage snippets in the
+  [component gallery](https://kit-ui.vercel.app), or
+  [run it locally](#demo-gallery) for the latest components.
 
 ## Install
 
