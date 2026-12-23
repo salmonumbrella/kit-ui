@@ -44,8 +44,9 @@ Tailwind).
   [VirtualTable](docs/components/virtual-table.md).
 - **Keep apps consistent.** Run `kit-ui-check` in CI to catch hand-rolled copies
   of these components and raw palette colors. See [Checking](docs/checking.md).
-- **Try components live.** Open the [component gallery](https://kit-ui.vercel.app)
-  for every component's demo page and usage snippets.
+- **Try components live.** Browse demos and usage snippets in the
+  [component gallery](https://kit-ui.vercel.app), or
+  [run it locally](#demo-gallery) for the latest components.
 
 ## Install
 
