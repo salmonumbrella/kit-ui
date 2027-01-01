@@ -91,7 +91,7 @@
 
 <DemoSection
   title="Beside a name"
-  description="The avatar's accessible name is name. When the name is already written next to it, set decorative so screen readers do not hear it twice."
+  description="The avatar's accessible name includes name. When the name is already written next to it, set decorative so screen readers do not hear it twice."
   code={`<Avatar name={author} decorative size={20} /> <span>{author}</span>`}
 >
   <ul class="list" data-testid="avatar-list">
