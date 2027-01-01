@@ -1,4 +1,10 @@
 import type { Component } from "svelte";
+export interface PaletteAvatar {
+    name: string;
+    /** Stable key the initials' color derives from. Defaults to `name`. */
+    colorKey?: string;
+    src?: string | null;
+}
 export interface PaletteCommand {
     id: string;
     label: string;
@@ -12,5 +18,15 @@ export interface PaletteCommand {
     /** Decorative leading icon, rendered at 16px. */
     icon?: Component;
     children?: PaletteLeaf[];
+    /** Second line under the label. */
+    description?: string;
+    /** Leading avatar, rendered at 32px in place of `icon`. */
+    avatar?: PaletteAvatar;
+    /** Opened with → at the end of the input, or by the row's trailing button.
+     * Enter still runs the row itself. A one-character `combo` on an action
+     * runs it from the open list. */
+    actions?: PaletteLeaf[];
+    /** Run without closing the palette. */
+    keepOpen?: boolean;
 }
 export type PaletteLeaf = Omit<PaletteCommand, "children">;

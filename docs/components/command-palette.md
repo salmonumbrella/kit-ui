@@ -95,24 +95,70 @@ const off = appShortcuts.register("mod+k", openPalette, {
 <CommandPalette bind:open {commands} recentIds={recent} onrun={(c) => run(c)} />
 ```
 
+An app that searches its own records passes the rows it ranked as `results`, and
+reads the search text through `bind:query`:
+
+```svelte
+<script lang="ts">
+  let query = $state("");
+  // `people` and `loading` come from the app's own search for `query`.
+  const results = $derived(
+    people.map((person) => ({
+      id: `person:${person.id}`,
+      label: person.name,
+      description: person.organization,
+      avatar: { name: person.name, colorKey: person.email },
+      actions: [
+        { id: `person:${person.id}:note`, label: "Log note", combo: "n" },
+        { id: `person:${person.id}:track`, label: "Track", combo: "t" },
+      ],
+    })),
+  );
+</script>
+
+<CommandPalette bind:open bind:query {commands} {results} {loading} onrun={run} />
+```
+
 ### Props
 
-| Prop            | Type                                               | Default                  | Notes                                                                                         |
-| --------------- | -------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
-| `open`          | `boolean` (bindable)                               | `false`                  |                                                                                               |
-| `commands`      | `PaletteCommand[]`                                 | required                 | `{ id, label, section?, keywords?, combo?, disabled?, icon?, children?: PaletteLeaf[] }`      |
-| `onrun`         | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the leaf command                                                    |
-| `initialQuery`  | `string`                                           | `""`                     | Seeds the search on every open; typing stays local                                            |
-| `fallbacks`     | `(query: string) => PaletteLeaf[]`                 |                          | Receives the trimmed, non-empty query                                                         |
-| `recentIds`     | `string[]`                                         | `[]`                     | Shown under `recentLabel` while the query is empty (app owns recency). Repeated ids show once |
-| `placeholder`   | `string`                                           | `"Type a command…"`      |                                                                                               |
-| `emptyLabel`    | `string`                                           | `"No matching commands"` |                                                                                               |
-| `recentLabel`   | `string`                                           | `"Recent"`               |                                                                                               |
-| `navigateLabel` | `string`                                           | `"navigate"`             | Footer navigation label                                                                       |
-| `runLabel`      | `string`                                           | `"run"`                  | Footer run label                                                                              |
-| `closeLabel`    | `string`                                           | `"close"`                | Footer close label                                                                            |
-| `ariaLabel`     | `string`                                           | `"Command palette"`      | Dialog + listbox label                                                                        |
-| `class`         | `string`                                           | `""`                     |                                                                                               |
+| Prop             | Type                                               | Default                  | Notes                                                                                         |
+| ---------------- | -------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
+| `open`           | `boolean` (bindable)                               | `false`                  |                                                                                               |
+| `commands`       | `PaletteCommand[]`                                 | required                 | See [Commands](#commands)                                                                     |
+| `onrun`          | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the command                                                         |
+| `initialQuery`   | `string`                                           | `""`                     | Seeds the search on every open                                                                |
+| `query`          | `string` (bindable)                                | `""`                     | The live search text                                                                          |
+| `results`        | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before command matches                                             |
+| `loading`        | `boolean`                                          | `false`                  | The app is still searching                                                                    |
+| `fallbacks`      | `(query: string) => PaletteLeaf[]`                 |                          | Receives the trimmed, non-empty query                                                         |
+| `recentIds`      | `string[]`                                         | `[]`                     | Shown under `recentLabel` while the query is empty (app owns recency). Repeated ids show once |
+| `placeholder`    | `string`                                           | `"Type a command…"`      |                                                                                               |
+| `emptyLabel`     | `string`                                           | `"No matching commands"` |                                                                                               |
+| `searchingLabel` | `string`                                           | `"Searching…"`           | Shown instead of `emptyLabel` while `loading`                                                 |
+| `recentLabel`    | `string`                                           | `"Recent"`               |                                                                                               |
+| `navigateLabel`  | `string`                                           | `"navigate"`             | Footer navigation label                                                                       |
+| `actionsLabel`   | `string`                                           | `"actions"`              | Footer label after →                                                                          |
+| `runLabel`       | `string`                                           | `"run"`                  | Footer run label                                                                              |
+| `closeLabel`     | `string`                                           | `"close"`                | Footer close label                                                                            |
+| `ariaLabel`      | `string`                                           | `"Command palette"`      | Dialog + listbox label                                                                        |
+| `class`          | `string`                                           | `""`                     |                                                                                               |
+
+### Commands
+
+| Field         | Type            | Notes                                                                    |
+| ------------- | --------------- | ------------------------------------------------------------------------ |
+| `id`          | `string`        | Required, unique                                                         |
+| `label`       | `string`        | Required                                                                 |
+| `section`     | `string`        | Heading the row sits under                                               |
+| `keywords`    | `string`        | Searched, not shown                                                      |
+| `combo`       | `string`        | Shortcut shown as a badge                                                |
+| `disabled`    | `boolean`       | Shown, but cannot run                                                    |
+| `icon`        | `Component`     | Decorative, 16px                                                         |
+| `description` | `string`        | Second line under the label, cut to one line                             |
+| `avatar`      | `PaletteAvatar` | `{ name, colorKey?, src? }`, an [Avatar](avatar.md) in place of the icon |
+| `children`    | `PaletteLeaf[]` | Running the command lists these                                          |
+| `actions`     | `PaletteLeaf[]` | Listed by → or the row's trailing button                                 |
+| `keepOpen`    | `boolean`       | Running it leaves the palette open                                       |
 
 ### Behavior
 
@@ -129,6 +175,24 @@ const off = appShortcuts.register("mod+k", openPalette, {
   [`foldText`](../utilities.md#text-matching) does. Sections appear in order of their
   best match and preserve ranking within each section. A section heading repeats
   for separate words only if another section intervenes.
+- `results` are the app's own rows. The palette lists them first while the query
+  is not empty, without filtering or reordering them. A section that comes back
+  later in the list gets its heading again. A command or fallback with the same
+  `id` as a result is left out, and an `id` repeated in `results` shows once.
+  Results have no child lists; give them `actions`.
+- `loading` marks the list busy (`aria-busy`). While no row is listed it shows
+  `searchingLabel`.
+- A row with `actions` ends with a button, "Actions for …". It, or → with the
+  caret at the end of the search text, lists the actions in place of the rows.
+  Enter still runs the row itself. In that list an action's one-letter `combo`
+  runs it, so the letter is not typed; other letters filter the actions. ←,
+  Escape or Backspace in an empty field goes back to the search as it was, with
+  the row highlighted. `onrun` receives the action, so give each action an `id`
+  that says which row it belongs to. The list follows updates to the row, and
+  keeps the row's actions if an update drops the row, as when the app clears its
+  results because the search is empty.
+- `keepOpen` runs a row or an action and leaves the palette, and the list, as
+  they are.
 - Running a parent opens its children and keeps the palette open without calling `onrun`.
   Its label stays visible in a truncated chip and becomes the listbox name. The search placeholder is empty while the group is open.
   Clicking or tapping the chip returns to the root; it stays out of the tab order.
@@ -166,7 +230,7 @@ const off = appShortcuts.register("mod+k", openPalette, {
 - `combo` values render as platform-correct KbdBadges via
   `formatShortcutKeys`, with each key in its own cap. The app registers
   the shortcuts.
-- The palette closes **before** `onrun` fires; exceptions thrown by
+- The palette closes **before** `onrun` fires (unless the row has `keepOpen`); exceptions thrown by
   `onrun` propagate to the caller (the palette stays closed).
 - Recents are app-owned (`recentIds` in, updated by your `onrun`) — the
   palette persists nothing itself, so what's stored and where is a

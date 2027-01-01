@@ -1,10 +1,11 @@
 <script module lang="ts">
-  import type { PaletteCommand, PaletteLeaf } from "./command-palette.js";
+  import type { PaletteAvatar, PaletteCommand, PaletteLeaf } from "./command-palette.js";
 
-  export type { PaletteCommand, PaletteLeaf };
+  export type { PaletteAvatar, PaletteCommand, PaletteLeaf };
 </script>
 
 <script lang="ts">
+  import ChevronsRightIcon from "@lucide/svelte/icons/chevrons-right";
   import { endKeyPress } from "../utils/held-key.js";
   import { foldText, matchesWords } from "../utils/text-match.js";
   import { tick, untrack } from "svelte";
@@ -18,6 +19,8 @@
   import { formatShortcutKeys } from "../utils/shortcuts.js";
   import { RowBatches } from "./row-batches.svelte.js";
   import { ROW_BATCH, watchListEnd } from "./virtual.js";
+  import Avatar from "./Avatar.svelte";
+  import IconButton from "./IconButton.svelte";
   import KbdBadge from "./KbdBadge.svelte";
   import SearchInput from "./SearchInput.svelte";
 
@@ -25,10 +28,21 @@
     /** Whether the palette is showing (bindable). */
     open?: boolean;
     commands: PaletteCommand[];
-    /** Run a leaf command (the palette closes first). */
+    /** Run a leaf command (the palette closes first, unless it has `keepOpen`). */
     onrun: (command: PaletteCommand, query: string) => void;
     /** Search text used on each open. */
     initialQuery?: string;
+    /** The live search text (bindable). */
+    query?: string;
+    /** Rows the app has already ranked. They come before command matches for
+     * a non-empty query, unfiltered and in this order. */
+    results?: PaletteCommand[];
+    /** The app is still searching. */
+    loading?: boolean;
+    /** Shown instead of `emptyLabel` while loading. */
+    searchingLabel?: string;
+    /** Footer word after →. */
+    actionsLabel?: string;
     /** Extra commands following all matches for a non-empty query. */
     fallbacks?: (query: string) => PaletteLeaf[];
     /** Ids shown under `recentLabel` while the query is empty. */
@@ -48,6 +62,11 @@
     commands,
     onrun,
     initialQuery = "",
+    query = $bindable(""),
+    results = [],
+    loading = false,
+    searchingLabel = "Searching…",
+    actionsLabel = "actions",
     fallbacks,
     recentIds = [],
     placeholder = "Type a command…",
@@ -61,7 +80,6 @@
   }: Props = $props();
 
   const uid = $props.id();
-  let query = $state("");
   let parentId = $state<string>();
   let inputEl = $state<HTMLInputElement>();
   let listEl = $state<HTMLDivElement>();
@@ -96,7 +114,23 @@
       });
     return { tree, allCommands, recent, originals };
   });
-  const parent = $derived(tree.find((c) => c.id === parentId && c.children));
+  // The row whose actions are listed, and the search text to go back to. Raw,
+  // so that onrun receives the app's own action objects.
+  let opened = $state.raw<{ row: PaletteCommand; fromResults: boolean; query: string }>();
+  // Follow the row through updates. An app that drops its results while the
+  // search is empty leaves the row as it was opened.
+  const actionsRow = $derived.by(() => {
+    if (!opened) return undefined;
+    const { row, fromResults } = opened;
+    const rows = fromResults ? results : allCommands;
+    return rows.find((c) => c.id === row.id && c.actions?.length) ?? row;
+  });
+  // The list inside a row: its actions, or a command's children.
+  const parent = $derived.by((): { label: string; children: PaletteCommand[] } | undefined => {
+    if (actionsRow) return { label: actionsRow.label, children: actionsRow.actions ?? [] };
+    const command = tree.find((c) => c.id === parentId);
+    return command?.children && { label: command.label, children: command.children };
+  });
   const parentLabels = $derived(
     new Map(tree.flatMap((c) => (c.children ?? []).map((child) => [child.id, c.label]))),
   );
@@ -107,11 +141,22 @@
     commands: PaletteCommand[];
   }
 
+  const hostRows = $derived.by(() => {
+    if (parent || !query.trim()) return [];
+    const ids = new Set<string>();
+    return results.filter((c) => {
+      if (ids.has(c.id)) return false;
+      ids.add(c.id);
+      return true;
+    });
+  });
+  const hostIds = $derived(new Set(hostRows.map((c) => c.id)));
+
   // Rank: label prefix > label substring > keyword substring > separate words.
   const ranked = $derived.by(() => {
     const q = foldText(query.trim());
     if (!q) {
-      if (parent) return [parent.children ?? []];
+      if (parent) return [parent.children];
       const rest = tree.filter((c) => !recentIds.includes(c.id));
       return [[...recent, ...rest]];
     }
@@ -120,7 +165,8 @@
     const substring: PaletteCommand[] = [];
     const keyword: PaletteCommand[] = [];
     const words: PaletteCommand[] = [];
-    for (const c of parent ? (parent.children ?? []) : allCommands) {
+    for (const c of parent ? parent.children : allCommands) {
+      if (hostIds.has(c.id)) continue;
       const label = foldText(c.label);
       if (label.startsWith(q)) prefix.push(c);
       else if (label.includes(q)) substring.push(c);
@@ -133,7 +179,7 @@
   const matchedIds = $derived(new Set(ranked.flat().map((c) => c.id)));
   const extra = $derived.by(() => {
     if (parent || !query.trim() || !fallbacks) return [];
-    const listedIds = new Set(matchedIds);
+    const listedIds = new Set([...hostIds, ...matchedIds]);
     return fallbacks(query.trim()).filter((c) => {
       if (listedIds.has(c.id)) return false;
       listedIds.add(c.id);
@@ -144,13 +190,17 @@
   // Keep sections from pulling separate words or fallbacks ahead of phrase matches.
   const groups = $derived.by(() => {
     const out: Group[] = [];
-    for (const [tier, rows] of [...ranked, extra].entries()) {
+    for (const [tier, rows] of [hostRows, ...ranked, extra].entries()) {
+      const hosted = rows === hostRows;
       const bySection = new Map<string | undefined, Group>();
       for (const c of rows) {
+        // The app's rows keep its order, so a section that comes back starts anew.
+        if (hosted && !bySection.has(c.section)) bySection.clear();
         let group = bySection.get(c.section);
         if (!group) {
           const section = rows !== extra && out.at(-1)?.section === c.section ? "" : c.section;
-          group = { key: JSON.stringify([tier, c.section]), section, commands: [] };
+          const key = JSON.stringify([tier, c.section, hosted && out.length]);
+          group = { key, section, commands: [] };
           bySection.set(c.section, group);
           out.push(group);
         }
@@ -182,6 +232,7 @@
     const pop = appShortcuts.pushScope(`kit-command-palette-${uid}`);
     return () => {
       parentId = undefined;
+      opened = undefined;
       pop();
     };
   });
@@ -190,7 +241,7 @@
   // the palette is open cannot slide another one under the highlight. Opening,
   // typing, and entering or leaving a child list start over.
   let markedId = $derived.by((): string | undefined => {
-    void [open, query, parentId];
+    void [open, query, parentId, opened];
     return undefined;
   });
   // Without one, skip disabled leading results so Enter has a runnable target.
@@ -202,7 +253,7 @@
   // A long list renders its first commands, and more as they are scrolled or
   // moved to. Each opening, query, and child list starts over.
   const batches = new RowBatches(
-    () => [open, query, parentId],
+    () => [open, query, parentId, opened],
     () => highlighted,
   );
   const renderedGroups = $derived.by(() => {
@@ -229,13 +280,40 @@
     if (parentId !== undefined && !parent) setParent(undefined);
   });
 
-  async function setParent(id: string | undefined): Promise<void> {
-    parentId = id;
-    query = "";
-    if (listEl) listEl.scrollTop = 0;
-    inputEl?.focus();
+  async function revealHighlight(): Promise<void> {
+    // The option may not be rendered yet.
     await tick();
     document.getElementById(`${uid}-option-${highlighted}`)?.scrollIntoView({ block: "nearest" });
+  }
+
+  // Start a list over with `text` in the search field and `id` highlighted.
+  function enterList(text: string, id?: string): void {
+    query = text;
+    markedId = id;
+    if (listEl) listEl.scrollTop = 0;
+    inputEl?.focus();
+    void revealHighlight();
+  }
+
+  function setParent(id: string | undefined): void {
+    parentId = id;
+    enterList("");
+  }
+
+  function openActions(row: PaletteCommand): void {
+    if (opened || row.disabled || !row.actions?.length) return;
+    opened = { row, fromResults: hostRows.includes(row), query };
+    enterList("");
+  }
+
+  function leaveList(): void {
+    if (!opened) {
+      setParent(undefined);
+      return;
+    }
+    const { row, query: typed } = opened;
+    opened = undefined;
+    enterList(typed, row.id);
   }
 
   function close(): void {
@@ -245,13 +323,13 @@
   function run(command: PaletteCommand): void {
     if (command.disabled) return;
     endKeyPress();
-    if (!parent && command.children) {
+    if (!parent && command.children && tree.some((c) => c.id === command.id)) {
       setParent(command.id);
       return;
     }
     const typed = query.trim();
     const original = originals.get(command) ?? command;
-    close();
+    if (!command.keepOpen) close();
     onrun(original, typed);
   }
 
@@ -263,9 +341,7 @@
       if (!flat[next]?.disabled) break;
     }
     markedId = flat[next]!.id;
-    // The option may not be rendered yet.
-    await tick();
-    document.getElementById(`${uid}-option-${next}`)?.scrollIntoView({ block: "nearest" });
+    await revealHighlight();
   }
 
   function handleKeydown(event: KeyboardEvent): void {
@@ -275,7 +351,17 @@
       if (event.key === "Escape") event.stopPropagation();
       return;
     }
-    if (event.key === "ArrowDown") {
+    const modified = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
+    if (event.key === "ArrowRight" && !modified && !event.repeat && caretAtEnd(event.target)) {
+      const row = flat[highlighted];
+      if (!opened && row?.actions?.length && !row.disabled) {
+        event.preventDefault();
+        openActions(row);
+      }
+    } else if (event.key === "ArrowLeft" && !modified && opened && !query) {
+      event.preventDefault();
+      leaveList();
+    } else if (event.key === "ArrowDown") {
       event.preventDefault();
       void move(1);
     } else if (event.key === "ArrowUp") {
@@ -287,17 +373,42 @@
       if (command) run(command);
     } else if (event.key === "Backspace" && !query && parent) {
       event.preventDefault();
-      setParent(undefined);
+      // A held Backspace that emptied an action filter stays in the actions.
+      if (!opened || !event.repeat) leaveList();
     } else if (event.key === "Escape") {
       // SearchInput already consumed Escape-with-content (clear); an
       // Escape off the input clears, then leaves a child list or closes.
       event.stopPropagation();
+      // Or the browser's own Escape empties the text that leaving a list restores.
+      event.preventDefault();
       if (query) {
         query = "";
         inputEl?.focus();
-      } else if (parent) setParent(undefined);
+      } else if (parent) leaveList();
       else close();
+    } else if (actionsRow) {
+      runLetter(event, actionsRow.actions ?? []);
     }
+  }
+
+  function caretAtEnd(target: EventTarget | null): boolean {
+    const end = inputEl?.value.length;
+    return target === inputEl && inputEl?.selectionStart === end && inputEl?.selectionEnd === end;
+  }
+
+  // While actions are listed, an action's letter runs it instead of being typed.
+  function runLetter(event: KeyboardEvent, actions: PaletteLeaf[]): void {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    const action = actions.find((a) => a.combo?.length === 1 && a.combo.toLowerCase() === key);
+    if (!action) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!event.repeat) run(action);
+  }
+
+  function untabbable(node: HTMLButtonElement): void {
+    node.tabIndex = -1;
   }
 
   // A press beside the search field, such as on a heading or the footer,
@@ -308,6 +419,65 @@
 
   let paletteEl = $state<HTMLDivElement>();
 </script>
+
+{#snippet option(command: PaletteCommand, index: number)}
+  <!-- aria-disabled (not disabled) keeps disabled commands
+       perceivable to screen readers; run() guards activation. -->
+  <button
+    type="button"
+    class="kit-command-palette__option kit-control-states"
+    class:highlighted={index === highlighted}
+    id="{uid}-option-{index}"
+    role="option"
+    aria-selected={index === highlighted}
+    aria-posinset={numbered ? index + 1 : undefined}
+    aria-setsize={numbered ? flat.length : undefined}
+    aria-disabled={command.disabled ? "true" : undefined}
+    tabindex="-1"
+    onpointerdown={(event) => event.preventDefault()}
+    onpointermove={() => {
+      if (!command.disabled) markedId = command.id;
+    }}
+    onclick={() => run(command)}
+  >
+    {#if command.avatar}
+      <Avatar
+        name={command.avatar.name}
+        colorKey={command.avatar.colorKey}
+        src={command.avatar.src}
+        size={32}
+        decorative
+      />
+    {:else}
+      <span class="kit-command-palette__icon" aria-hidden="true">
+        {#if command.icon}
+          <command.icon size={16} />
+        {/if}
+      </span>
+    {/if}
+    <span class="kit-command-palette__text">
+      <span class="kit-command-palette__label">
+        {#if !parent && matchedIds.has(command.id) && parentLabels.has(command.id)}
+          {parentLabels.get(command.id)} ›
+        {/if}
+        {#each
+          highlightSegments(
+            command.label,
+            matchedIds.has(command.id) || hostIds.has(command.id) ? query.trim() : "",
+          ) as segment, si (si)
+        }
+          {#if segment.match}<mark>{segment.text}</mark>{:else}{segment.text}{/if}
+        {/each}
+      </span>
+      {#if command.description}
+        <span class="kit-command-palette__description">{command.description}</span>
+      {/if}
+    </span>
+    {#if command.combo}
+      <KbdBadge keys={comboKeys.get(command.id) ?? []} />
+    {/if}
+  </button>
+{/snippet}
 
 {#if open}
   <div class="kit-command-palette-overlay" role="presentation" {@attach backdropCloses(close)}>
@@ -332,7 +502,7 @@
             title={parent.label}
             tabindex="-1"
             onpointerdown={(event) => event.preventDefault()}
-            onclick={() => setParent(undefined)}
+            onclick={leaveList}
           >
             {parent.label}
           </button>
@@ -361,11 +531,12 @@
         role="listbox"
         id="{uid}-listbox"
         aria-label={parent?.label ?? ariaLabel}
+        aria-busy={loading || undefined}
         {@attach scrollFade}
         {@attach overlayScrollbars({ axis: "both", host: paletteEl })}
       >
         {#if flat.length === 0}
-          <div class="kit-command-palette__empty">{emptyLabel}</div>
+          <div class="kit-command-palette__empty">{loading ? searchingLabel : emptyLabel}</div>
         {/if}
         {#each renderedGroups as group (group.key)}
           {#if group.section}
@@ -375,47 +546,22 @@
           {/if}
           {#each group.commands as command (command.id)}
             {@const index = flatIndex.get(command) ?? -1}
-            <!-- aria-disabled (not disabled) keeps disabled commands
-                 perceivable to screen readers; run() guards activation. -->
-            <button
-              type="button"
-              class="kit-command-palette__option kit-control-states"
-              class:highlighted={index === highlighted}
-              id="{uid}-option-{index}"
-              role="option"
-              aria-selected={index === highlighted}
-              aria-posinset={numbered ? index + 1 : undefined}
-              aria-setsize={numbered ? flat.length : undefined}
-              aria-disabled={command.disabled ? "true" : undefined}
-              tabindex="-1"
-              onpointerdown={(event) => event.preventDefault()}
-              onpointermove={() => {
-                if (!command.disabled) markedId = command.id;
-              }}
-              onclick={() => run(command)}
-            >
-              <span class="kit-command-palette__icon" aria-hidden="true">
-                {#if command.icon}
-                  <command.icon size={16} />
-                {/if}
-              </span>
-              <span class="kit-command-palette__label">
-                {#if !parent && matchedIds.has(command.id) && parentLabels.has(command.id)}
-                  {parentLabels.get(command.id)} ›
-                {/if}
-                {#each
-                  highlightSegments(
-                    command.label,
-                    matchedIds.has(command.id) ? query.trim() : "",
-                  ) as segment, si (si)
-                }
-                  {#if segment.match}<mark>{segment.text}</mark>{:else}{segment.text}{/if}
-                {/each}
-              </span>
-              {#if command.combo}
-                <KbdBadge keys={comboKeys.get(command.id) ?? []} />
-              {/if}
-            </button>
+            {#if !opened && !command.disabled && command.actions?.length}
+              <div class="kit-command-palette__row" role="presentation">
+                {@render option(command, index)}
+                <IconButton
+                  ariaLabel="Actions for {command.label}"
+                  size="sm"
+                  class="kit-command-palette__actions"
+                  onclick={() => openActions(command)}
+                  {@attach untabbable}
+                >
+                  <ChevronsRightIcon size={14} aria-hidden="true" />
+                </IconButton>
+              </div>
+            {:else}
+              {@render option(command, index)}
+            {/if}
           {/each}
         {/each}
         {#if batches.drawn < flat.length}
@@ -431,6 +577,10 @@
       <div class="kit-command-palette__footer" aria-hidden="true">
         <KbdBadge keys={["↑", "↓"]} />
         {navigateLabel} ·
+        {#if !opened && flat[highlighted]?.actions?.length}
+          <KbdBadge keys={["→"]} />
+          {actionsLabel} ·
+        {/if}
         <KbdBadge keys={["↵"]} />
         {runLabel} ·
         <KbdBadge keys={["esc"]} />
@@ -551,12 +701,43 @@
     cursor: default;
   }
 
-  .kit-command-palette__label {
+  .kit-command-palette__row {
+    --kit-palette-actions-size: var(--control-height-sm);
+    position: relative;
+  }
+
+  .kit-command-palette__row .kit-command-palette__option {
+    padding-right: calc(var(--kit-palette-actions-size) + var(--space-4));
+  }
+
+  .kit-command-palette__row :global(.kit-command-palette__actions) {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: var(--space-2);
+    width: var(--kit-palette-actions-size);
+    height: var(--kit-palette-actions-size);
+    margin-block: auto;
+  }
+
+  .kit-command-palette__text {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
     min-width: 0;
+  }
+
+  .kit-command-palette__label,
+  .kit-command-palette__description {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .kit-command-palette__description {
+    color: var(--text-muted);
+    font-size: var(--font-size-xs);
   }
 
   .kit-command-palette__icon {
@@ -594,6 +775,10 @@
   }
 
   @media (pointer: coarse) {
+    .kit-command-palette__row {
+      --kit-palette-actions-size: 36px;
+    }
+
     .kit-command-palette__footer {
       display: none;
     }

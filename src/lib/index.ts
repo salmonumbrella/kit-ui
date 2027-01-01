@@ -42,7 +42,7 @@ export { default as ColorLabel } from "./components/ColorLabel.svelte";
 export type { ColorLabelSize } from "./components/color-label.js";
 export { default as CommandPalette } from "./components/CommandPalette.svelte";
 export { default as CommentCard } from "./components/CommentCard.svelte";
-export type { PaletteCommand, PaletteLeaf } from "./components/command-palette.js";
+export type { PaletteAvatar, PaletteCommand, PaletteLeaf } from "./components/command-palette.js";
 export { default as CopyCommand } from "./components/CopyCommand.svelte";
 export { default as CopyValue } from "./components/CopyValue.svelte";
 export { default as ConfirmDialog } from "./components/ConfirmDialog.svelte";

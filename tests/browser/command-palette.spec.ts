@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { gotoPage } from "./helpers.js";
 
 test("search ranks label and keyword phrases ahead of separate words", async ({ page }) => {
@@ -718,4 +718,254 @@ test("a disabled parent's children stay disabled in root search and Recent", asy
     await input.fill(query);
     await expect(child).toHaveAttribute("aria-disabled", "true");
   }
+});
+
+type MountProps = Parameters<
+  (typeof import("./fixtures/mount-command-palette.svelte.js"))["mountCommandPalette"]
+>[0];
+
+/** An open palette whose `onrun` records each id on the mounted host. */
+async function mountRecording(page: Page, props: Partial<MountProps>) {
+  await gotoPage(page, "command-palette");
+  return page.evaluateHandle(async (props) => {
+    const { mountCommandPalette } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const fixture = mountCommandPalette({
+      open: true,
+      commands: [],
+      onrun: (command) => {
+        fixture.host.dataset["ran"] = `${fixture.host.dataset["ran"] ?? ""}${command.id};`;
+      },
+      ...props,
+    });
+    return fixture;
+  }, props);
+}
+
+const palette = (page: Page) => page.getByRole("combobox", { name: "Command palette" });
+
+const ADA = {
+  id: "person:1",
+  label: "Ada Rivers",
+  section: "People",
+  actions: [
+    { id: "person:1:note", label: "Log note", combo: "n" },
+    { id: "person:1:track", label: "Track", combo: "t" },
+  ],
+};
+
+test("host rows come first, unfiltered and in order, each listed once", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "riv",
+    commands: [
+      { id: "person:1", label: "Ada Rivers", section: "Recent" },
+      { id: "rivers", label: "Rivers report", section: "Go to" },
+    ],
+    results: [
+      { id: "person:1", label: "Ada Rivers", section: "People" },
+      { id: "org:1", label: "Example Labs", section: "Organizations" },
+      { id: "person:2", label: "Nil Match", section: "People" },
+      { id: "person:2", label: "Nil Match again", section: "People" },
+    ],
+  });
+  await fixture.evaluate(({ update }) =>
+    update({ fallbacks: () => [{ id: "org:1", label: "Repeated" }] }),
+  );
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Example Labs",
+    "Nil Match",
+    "Rivers report",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText([
+    "People",
+    "Organizations",
+    "People",
+    "Go to",
+  ]);
+  await expect(page.getByRole("option").first().locator("mark")).toHaveText("Riv");
+});
+
+test("a row shows a second line, and an avatar in place of its icon", async ({ page }) => {
+  await mountRecording(page, {
+    initialQuery: "ada",
+    results: [
+      {
+        id: "person:1",
+        label: "Ada Rivers",
+        description: "Example Labs",
+        avatar: { name: "Ada Rivers" },
+      },
+    ],
+  });
+  const row = page.getByRole("option");
+  await expect(row.locator(".kit-command-palette__description")).toHaveText("Example Labs");
+  await expect(row.locator(".kit-avatar")).toHaveCSS("width", "32px");
+  await expect(row.locator(".kit-command-palette__icon")).toHaveCount(0);
+  const label = (await row.locator(".kit-command-palette__label").boundingBox())!;
+  const description = (await row.locator(".kit-command-palette__description").boundingBox())!;
+  expect(description.y).toBeGreaterThanOrEqual(label.y + label.height);
+});
+
+test("the highlight stays on a listed row as late results replace each other", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "a",
+    commands: [{ id: "about", label: "About" }],
+  });
+  const selected = page.getByRole("option", { selected: true });
+  await expect(selected).toHaveText("About");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:1", label: "Ada" },
+        { id: "person:2", label: "Avi" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveText("Ada");
+  await page.keyboard.press("ArrowDown");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:2", label: "Avi" },
+        { id: "person:1", label: "Ada" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveText("Avi");
+  await fixture.evaluate(({ update }) => update({ results: [{ id: "person:1", label: "Ada" }] }));
+  await expect(selected).toHaveCount(0);
+  await expect(palette(page)).not.toHaveAttribute("aria-activedescendant", /./);
+});
+
+test("→ opens a row's actions only from the end of the input", async ({ page }) => {
+  await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  const input = palette(page);
+  const note = page.getByRole("option", { name: /Log note/ });
+  await input.press("ArrowLeft");
+  await input.press("ArrowRight"); // moves the caret back to the end
+  await expect(note).toHaveCount(0);
+  await expect(page.locator(".kit-command-palette__footer")).toContainText("actions ·");
+  await input.press("ArrowRight");
+  await expect(note).toBeVisible();
+  await expect(input).toHaveValue("");
+  await expect(page.getByRole("listbox", { name: "Ada Rivers" })).toBeVisible();
+  await expect(page.locator(".kit-command-palette__footer")).not.toContainText("actions");
+});
+
+test("an action's letter runs the app's own action instead of being typed", async ({ page }) => {
+  await gotoPage(page, "command-palette");
+  const fixture = await page.evaluateHandle(async () => {
+    const { mountCommandPalette } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const track = { id: "track", label: "Track", combo: "t" };
+    const row = { id: "person:1", label: "Ada Rivers", actions: [track] };
+    const fixture = mountCommandPalette({
+      open: true,
+      initialQuery: "ada",
+      commands: [],
+      // Keep the fixture's deep state proxy from replacing the caller's objects.
+      results: Object.freeze([row]) as (typeof row)[],
+      onrun: (command) => (fixture.host.dataset["same"] = String(command === track)),
+    });
+    return fixture;
+  });
+  const input = palette(page);
+  await input.press("ArrowRight");
+  await input.press("ControlOrMeta+t");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await input.press("Shift+T");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await fixture.evaluate(({ host }) => host.dataset["same"])).toBe("true");
+});
+
+for (const key of ["ArrowLeft", "Escape", "Backspace"]) {
+  test(`${key} in an empty actions list returns to the search and the row`, async ({ page }) => {
+    const fixture = await mountRecording(page, {
+      initialQuery: "a",
+      results: [{ id: "person:0", label: "Abe" }, ADA],
+    });
+    const input = palette(page);
+    await input.press("ArrowDown");
+    await input.press("ArrowRight");
+    await expect(input).toHaveValue("");
+    // An app that searches as the text changes drops its rows and brings them back.
+    await fixture.evaluate(({ update }) => update({ results: [] }));
+    await expect(page.getByRole("option", { name: /Log note/ })).toBeVisible();
+    await input.press(key);
+    await expect(input).toHaveValue("a");
+    await fixture.evaluate(
+      ({ update }, ada) => update({ results: [{ id: "person:0", label: "Abe" }, ada] }),
+      ADA,
+    );
+    await expect(page.getByRole("option", { name: "Ada Rivers", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+}
+
+test("a row's actions follow the app's updates while they are listed", async ({ page }) => {
+  const fixture = await mountRecording(page, { commands: [ADA] });
+  await palette(page).press("ArrowRight");
+  await fixture.evaluate(
+    ({ update }, ada) =>
+      update({ commands: [{ ...ada, actions: [{ id: "stop", label: "Stop tracking" }] }] }),
+    ADA,
+  );
+  await expect(page.getByRole("option")).toHaveText(["Stop tracking"]);
+});
+
+test("a keepOpen row runs without closing the palette", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "inv",
+    results: [{ id: "facet:tag:investor", label: "investor", keepOpen: true }],
+  });
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
+    .toBe("facet:tag:investor;");
+  await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("loading marks the list busy and says so while it is empty", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "zz", loading: true });
+  await expect(page.getByRole("listbox")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("Searching…");
+  await fixture.evaluate(({ update }) => update({ loading: false }));
+  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+});
+
+test("the bound query follows the search field both ways", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "seed", query: "" });
+  const input = palette(page);
+  const bound = () =>
+    fixture.evaluate(({ mutate }) => {
+      let query: string | undefined;
+      mutate((props) => (query = props.query));
+      return query;
+    });
+  await expect.poll(bound).toBe("seed");
+  await input.fill("typed");
+  await expect.poll(bound).toBe("typed");
+  await fixture.evaluate(({ update }) => update({ query: "written" }));
+  await expect(input).toHaveValue("written");
+});
+
+test.describe("touch row actions", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("the row's trailing button opens its actions", async ({ page }) => {
+    const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+    const button = page.getByRole("button", { name: "Actions for Ada Rivers" });
+    await expect(button).toHaveAttribute("tabindex", "-1");
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    await button.tap();
+    await expect(palette(page)).toBeFocused();
+    await page.getByRole("option", { name: /Track/ }).tap();
+    await expect
+      .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
+      .toBe("person:1:track;");
+  });
 });

@@ -12,6 +12,7 @@
     KbdBadge,
     showFlash,
     type PaletteCommand,
+    type PaletteLeaf,
   } from "../../lib/index.js";
   import DemoSection from "../DemoSection.svelte";
 
@@ -68,6 +69,31 @@
       showFlash(`Searched for "${typed}"`);
     }
   }
+
+  let peopleOpen = $state(false);
+  let peopleQuery = $state("");
+  const people = [
+    { id: "person:1", name: "Ada Rivers", note: "Example Labs · last contact 3 days ago" },
+    { id: "person:2", name: "Avi Stone", note: "Northwind Example · last contact in May" },
+    { id: "person:3", name: "Noor Vale", note: "Example Labs · no contact yet" },
+  ];
+  const actions = (id: string): PaletteLeaf[] => [
+    { id: `${id}:note`, label: "Log note", combo: "n" },
+    { id: `${id}:track`, label: "Track", combo: "t" },
+  ];
+  // A real app asks its server here, and ranks the answer itself.
+  const matches = $derived(
+    people
+      .filter((person) => person.name.toLowerCase().includes(peopleQuery.trim().toLowerCase()))
+      .map((person): PaletteCommand => ({
+        id: person.id,
+        label: person.name,
+        description: person.note,
+        section: "People",
+        avatar: { name: person.name },
+        actions: actions(person.id),
+      })),
+  );
 
   function openPalette(seed = ""): void {
     initialQuery = seed;
@@ -164,6 +190,37 @@ appShortcuts.register("mod+k", () => openPalette());
     }
     recentIds={recent}
     onrun={run}
+  />
+</DemoSection>
+
+<DemoSection
+  title="People results and row actions"
+  description="Rows the app ranked itself come before commands, with a second line and an avatar. Type a name, then press → at the end of the text (or the row's » button) to list what you can do with that person; N or T runs it."
+  code={`<CommandPalette
+  bind:open
+  bind:query
+  {commands}
+  results={matches.map((person) => ({
+    id: person.id,
+    label: person.name,
+    description: person.note,
+    avatar: { name: person.name },
+    actions: [{ id: \`\${person.id}:note\`, label: "Log note", combo: "n" }],
+  }))}
+  {loading}
+  onrun={run}
+/>`}
+>
+  <button class="open-btn kit-control-states" type="button" onclick={() => (peopleOpen = true)}>
+    Find people
+  </button>
+  <CommandPalette
+    bind:open={peopleOpen}
+    bind:query={peopleQuery}
+    commands={[{ id: "goto-people", label: "Go to People", section: "Navigate" }]}
+    results={matches}
+    placeholder="Search people…"
+    onrun={(command) => showFlash(`Ran: ${command.id}`)}
   />
 </DemoSection>
 
