@@ -7,12 +7,13 @@
 
 <DemoSection
   title="Choose or drop a file"
-  description="Click, press Enter or Space, or drop a file. A file with another extension goes to onreject."
+  description="Click, press Enter or Space, or drop a file. A file with another extension goes to onreject. Several at once go to onmultiple."
   code={`<FileDropZone
   accept=".vcf"
   hint="vCard (.vcf) files only"
   onfile={importContacts}
   onreject={(file) => (error = \`\${file.name} is not a vCard file\`)}
+  onmultiple={() => (error = "Drop one file at a time")}
 />`}
 >
   <div class="zone-host" data-testid="file-drop-zone-basic">
@@ -21,6 +22,7 @@
       hint="vCard (.vcf) files only"
       onfile={(file) => received.push(`Accepted ${file.name}`)}
       onreject={(file) => received.push(`Rejected ${file.name}`)}
+      onmultiple={() => received.push("Drop one file at a time")}
     />
     <ul class="received" aria-live="polite">
       {#each received as line, index (index)}

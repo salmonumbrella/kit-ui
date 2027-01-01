@@ -8,6 +8,8 @@ interface Props {
     onfile: (file: File) => void;
     /** A picked or dropped file whose name does not match `accept`. */
     onreject?: (file: File) => void;
+    /** Several files were dropped at once, and none was taken. */
+    onmultiple?: () => void;
     label?: string;
     /** Follows `label` on devices with a precise pointer. */
     dropLabel?: string;

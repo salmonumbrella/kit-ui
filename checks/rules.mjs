@@ -870,15 +870,24 @@ function visibleText(content) {
   return text.replace(/\{(?:[#:/]|@const\s)[^}]*\}/g, "").trim();
 }
 
+/** The source with comments, `<script>` and `<style>` blocks blanked, so only
+ * markup is scanned and offsets and line numbers stay the same. */
+function blankNonMarkup(source) {
+  const blank = (text) => text.replace(/[^\n]/g, " ");
+  return source
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
+}
+
 /** A one-file input beside an element that handles drops is a hand-rolled
  * FileDropZone. Tabs and boards have drop handlers but no file input. Left
- * alone: inputs for several files or a folder, which FileDropZone does not
- * take, and drop handlers on text fields, the window, and components. */
+ * alone: inputs for several files, a folder, any file (no `accept`) or only
+ * MIME types, which FileDropZone does not take, and drop handlers on text
+ * fields, the window, and components. */
 export function checkHandRolledFileDropZone(source, filename) {
   if (!filename.endsWith(".svelte")) return [];
-  const markup = source.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, (block) =>
-    block.replace(/[^\n]/g, " "),
-  );
+  const markup = blankNonMarkup(source);
   const tagRe = /<([a-z][\w:-]*)(?=[\s/>])/g;
   const dropTargets = [];
   let hasFileInput = false;
@@ -889,8 +898,16 @@ export function checkHandRolledFileDropZone(source, filename) {
     const attrs = parseAttrs(markup.slice(tagRe.lastIndex, end - 1));
     tagRe.lastIndex = end;
     if (name === "input") {
+      // A literal `accept` must name an extension; an expression may.
+      const extensions =
+        attrs.has("accept") &&
+        (literal(attrs.get("accept"))
+          ?.split(",")
+          .some((entry) => entry.trim().startsWith(".")) ??
+          true);
       hasFileInput ||=
         literal(attrs.get("type")) === "file" &&
+        extensions &&
         !attrs.has("multiple") &&
         !attrs.has("webkitdirectory");
     } else if (
@@ -2433,12 +2450,7 @@ export function checkStickyPopoverTrap(source, filename) {
   }
   if (!hasCandidateCss) return [];
 
-  // Blank out comments, <script>, and <style> blocks so only markup is scanned.
-  const blank = (text) => text.replace(/[^\n]/g, " ");
-  const markup = source
-    .replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank)
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
+  const markup = blankNonMarkup(source);
 
   const findings = [];
   const stack = [];

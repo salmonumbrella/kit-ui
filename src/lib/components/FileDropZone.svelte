@@ -12,6 +12,8 @@
     onfile: (file: File) => void;
     /** A picked or dropped file whose name does not match `accept`. */
     onreject?: (file: File) => void;
+    /** Several files were dropped at once, and none was taken. */
+    onmultiple?: () => void;
     label?: string;
     /** Follows `label` on devices with a precise pointer. */
     dropLabel?: string;
@@ -23,6 +25,7 @@
     disabled = false,
     onfile,
     onreject = undefined,
+    onmultiple = undefined,
     label = "Choose a file",
     dropLabel = "or drop it here",
   }: Props = $props();
@@ -32,7 +35,7 @@
   let dragging = $state(false);
 
   function take(file: File | undefined) {
-    if (!file || disabled) return;
+    if (!file || input.matches(":disabled")) return;
     if (fileMatchesAccept(file.name, accept)) onfile(file);
     else onreject?.(file);
   }
@@ -42,15 +45,19 @@
   function handleDrag(event: DragEvent) {
     if (!event.dataTransfer?.types.includes("Files")) return;
     event.preventDefault();
-    event.dataTransfer.dropEffect = disabled ? "none" : "copy";
-    dragging = true;
+    // `:disabled` also covers a disabled fieldset around the zone.
+    const off = input.matches(":disabled");
+    event.dataTransfer.dropEffect = off ? "none" : "copy";
+    dragging = !off;
   }
 
   function handleDrop(event: DragEvent) {
     if (!event.dataTransfer?.types.includes("Files")) return;
     event.preventDefault();
     dragging = false;
-    take(event.dataTransfer.files[0]);
+    const { files } = event.dataTransfer;
+    if (files.length <= 1) take(files[0]);
+    else if (!input.matches(":disabled")) onmultiple?.();
   }
 
   function handleChange() {

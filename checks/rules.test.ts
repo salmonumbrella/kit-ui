@@ -960,7 +960,10 @@ describe("hand-rolled components", () => {
     const findings = checkSource(bad, "A.svelte", ["hand-rolled-file-drop-zone"]);
     expect(findings).toHaveLength(1);
     expect(findings[0]!.message).toContain("FileDropZone");
-    const legacy = svelte(``, `<label on:drop|preventDefault={drop}><input type="file" /></label>`);
+    const legacy = svelte(
+      ``,
+      `<label on:drop|preventDefault={drop}><input type="file" accept=".vcf" /></label>`,
+    );
     expect(checkSource(legacy, "A.svelte", ["hand-rolled-file-drop-zone"])).toHaveLength(1);
   });
 
@@ -972,12 +975,18 @@ describe("hand-rolled components", () => {
     const composer = svelte(
       ``,
       `<textarea ondrop={dropImage}></textarea><div contenteditable ondrop={dropImage}></div>
-<FileList ondrop={dropImage} /><svelte:window ondrop={ignore} /><input type="file" />
+<FileList ondrop={dropImage} /><svelte:window ondrop={ignore} /><input type="file" accept=".png" />
 <!-- <div ondrop={old}></div> -->`,
     );
     expect(checkSource(composer, "A.svelte", rule)).toHaveLength(0);
-    // FileDropZone takes one file, so it does not replace these.
-    for (const attrs of ["multiple", "webkitdirectory"]) {
+    // FileDropZone takes one file with a listed extension, so it does not
+    // replace these.
+    for (const attrs of [
+      'accept=".csv" multiple',
+      'accept=".csv" webkitdirectory',
+      'accept="image/*"',
+      "",
+    ]) {
       const upload = svelte(``, `<div ondrop={drop}><input type="file" ${attrs} /></div>`);
       expect(checkSource(upload, "A.svelte", rule)).toHaveLength(0);
     }
