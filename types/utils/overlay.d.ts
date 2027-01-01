@@ -16,6 +16,13 @@
  * focus from the dialog all the same, so it goes back inside.
  */
 export declare function backdropCloses(close: () => void): (backdrop: HTMLElement) => () => void;
+type Layer = {
+    onEscape: () => void;
+    element: Element | null;
+};
+/** The newest layer, if it is open over this backdrop: opened after the
+ * backdrop's own layer, or inside it. */
+export declare function topLayerOver(backdrop: HTMLElement): Layer | undefined;
 /**
  * Open a layer that Escape closes. Escape goes only to the layer opened
  * last, one per press. Returns the function that removes the layer; call it
@@ -28,3 +35,4 @@ export declare function backdropCloses(close: () => void): (backdrop: HTMLElemen
  * element instead.
  */
 export declare function escapeLayer(onEscape: () => void, element?: Element | null): () => void;
+export {};

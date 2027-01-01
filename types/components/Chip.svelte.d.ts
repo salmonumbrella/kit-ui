@@ -10,6 +10,8 @@ interface Props {
     title?: string | undefined;
     style?: string | undefined;
     expanded?: boolean | undefined;
+    /** For a chip that is switched on and off, such as a filter. Interactive only. */
+    pressed?: boolean | undefined;
     disabled?: boolean;
     class?: string;
     ariaLabel?: string | undefined;

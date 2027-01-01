@@ -16,6 +16,8 @@
     title?: string | undefined;
     style?: string | undefined;
     expanded?: boolean | undefined;
+    /** For a chip that is switched on and off, such as a filter. Interactive only. */
+    pressed?: boolean | undefined;
     disabled?: boolean;
     class?: string;
     ariaLabel?: string | undefined;
@@ -34,6 +36,7 @@
     title = undefined,
     style = undefined,
     expanded = undefined,
+    pressed = undefined,
     disabled = false,
     class: className = "",
     ariaLabel = undefined,
@@ -55,12 +58,14 @@
       {
         "kit-chip--interactive": interactive,
         "kit-chip--plain-case": !uppercase,
+        "kit-chip--pressed": pressed,
       },
       className,
     ]}
     {title}
     {style}
     aria-expanded={expanded}
+    aria-pressed={pressed}
     aria-label={ariaLabel}
     data-testid={dataTestid}
     {disabled}
@@ -229,7 +234,10 @@
     color: color-mix(in srgb, var(--accent-purple) 65%, var(--text-primary));
   }
 
-  .kit-chip--tone-info {
+  /* A pressed chip takes these colours whatever its tone: the two classes
+   * outrank the other tones. */
+  .kit-chip--tone-info,
+  .kit-chip.kit-chip--pressed {
     background: color-mix(in srgb, var(--accent-blue) 15%, transparent);
     color: color-mix(in srgb, var(--accent-blue) 65%, var(--text-primary));
   }
@@ -257,5 +265,10 @@
   .kit-chip--tone-workspace {
     background: color-mix(in srgb, var(--accent-teal, var(--accent-green)) 15%, transparent);
     color: color-mix(in srgb, var(--accent-teal, var(--accent-green)) 65%, var(--text-primary));
+  }
+
+  /* The ring tells a pressed chip from an info chip. */
+  .kit-chip--pressed {
+    box-shadow: inset 0 0 0 1px currentColor;
   }
 </style>

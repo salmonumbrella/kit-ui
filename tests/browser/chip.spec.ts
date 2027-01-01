@@ -57,3 +57,27 @@ test("trailing indicator survives label truncation", async ({ page }) => {
   expect(svgBox!.width).toBeGreaterThan(0);
   expect(svgBox!.x + svgBox!.width).toBeLessThanOrEqual(chipBox!.x + chipBox!.width + 0.5);
 });
+
+test("an interactive chip exposes and shows its pressed state", async ({ page }) => {
+  await gotoPage(page, "chip");
+  const fixture = await page.evaluateHandle(async () => {
+    const { mountChip } = await import("/tests/browser/fixtures/mount-chip.svelte.ts");
+    mountChip({ interactive: true, pressed: false, tone: "info", label: "All 40" });
+    mountChip({ pressed: true, dataTestid: "static", label: "Static" });
+    return mountChip({ interactive: true, pressed: true, tone: "info", label: "Tracked 12" });
+  });
+  const on = page.getByRole("button", { name: "Tracked 12" });
+  const off = page.getByRole("button", { name: "All 40" });
+  await expect(on).toHaveAttribute("aria-pressed", "true");
+  await expect(off).toHaveAttribute("aria-pressed", "false");
+  // The same tone, told apart by more than its color.
+  await expect(on).not.toHaveCSS("box-shadow", "none");
+  await expect(off).toHaveCSS("box-shadow", "none");
+  // A chip that is not a button ignores pressed.
+  const chip = page.getByTestId("static");
+  await expect(chip).not.toHaveAttribute("aria-pressed");
+  await expect(chip).not.toHaveClass(/kit-chip--pressed/);
+  await fixture.evaluate(({ update }) => update({ pressed: undefined }));
+  await expect(on).not.toHaveAttribute("aria-pressed");
+  await expect(on).toHaveCSS("box-shadow", "none");
+});

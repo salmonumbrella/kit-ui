@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gotoPage } from "./helpers.js";
 
 test("search ranks label and keyword phrases ahead of separate words", async ({ page }) => {
@@ -88,6 +88,7 @@ for (const entry of [
   "child search",
   "child Recent",
   "root fallback",
+  "row action",
 ]) {
   test(`onrun receives the caller's command object from ${entry}`, async ({ page }) => {
     await gotoPage(page, "command-palette");
@@ -103,7 +104,9 @@ for (const entry of [
           ? [{ id: "search", label: "Search archive" }]
           : entry.startsWith("child")
             ? [{ id: "appearance", label: "Appearance", section: "Settings", children: [command] }]
-            : [command];
+            : entry === "row action"
+              ? [{ id: "row", label: "Row", actions: [command] }]
+              : [command];
       const { host } = mountCommandPalette({
         open: true,
         // Keep the fixture's deep state proxy from replacing the caller's objects.
@@ -115,6 +118,7 @@ for (const entry of [
         },
       });
     }, entry);
+    if (entry === "row action") await page.keyboard.press("ArrowRight");
     if (entry === "child list") {
       await page.getByRole("option", { name: "Appearance", exact: true }).click();
     }
@@ -718,4 +722,909 @@ test("a disabled parent's children stay disabled in root search and Recent", asy
     await input.fill(query);
     await expect(child).toHaveAttribute("aria-disabled", "true");
   }
+});
+
+type MountProps = Parameters<
+  (typeof import("./fixtures/mount-command-palette.svelte.js"))["mountCommandPalette"]
+>[0];
+
+/** An open palette whose `onrun` records each id on the mounted host. */
+async function mountRecording(page: Page, props: Partial<MountProps>) {
+  await gotoPage(page, "command-palette");
+  return page.evaluateHandle(async (props) => {
+    const { mountCommandPalette } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const fixture = mountCommandPalette({
+      open: true,
+      commands: [],
+      onrun: (command) => {
+        fixture.host.dataset["ran"] = `${fixture.host.dataset["ran"] ?? ""}${command.id};`;
+      },
+      ...props,
+    });
+    return fixture;
+  }, props);
+}
+
+const palette = (page: Page) => page.getByRole("combobox", { name: "Command palette" });
+
+const ADA = {
+  id: "person:1",
+  label: "Ada Rivers",
+  section: "People",
+  actions: [
+    { id: "person:1:note", label: "Log note", combo: "n" },
+    { id: "person:1:track", label: "Track", combo: "t" },
+  ],
+};
+
+test("host rows come first, unfiltered and in order, each listed once", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "riv",
+    recentIds: ["person:1", "rivers"],
+    commands: [
+      { id: "person:1", label: "Ada Rivers", section: "Recent" },
+      { id: "rivers", label: "Rivers report", section: "Go to" },
+    ],
+    results: [
+      { id: "person:1", label: "Ada Rivers", section: "People" },
+      { id: "org:1", label: "Example Labs", section: "Organizations" },
+      { id: "person:2", label: "Nil Match", section: "People" },
+      { id: "person:2", label: "Nil Match again", section: "People" },
+    ],
+  });
+  await fixture.evaluate(({ update }) =>
+    update({ fallbacks: () => [{ id: "org:1", label: "Repeated" }] }),
+  );
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Example Labs",
+    "Nil Match",
+    "Rivers report",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText([
+    "People",
+    "Organizations",
+    "People",
+    "Go to",
+  ]);
+  await expect(page.getByRole("option").first().locator("mark")).toHaveText("Riv");
+
+  // With no text and no pill they still lead, ahead of Recent, each id once.
+  await palette(page).fill("");
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Example Labs",
+    "Nil Match",
+    "Rivers report",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText([
+    "People",
+    "Organizations",
+    "People",
+    "Recent",
+  ]);
+
+  // A section that runs on from the app's rows through both ranks is headed once.
+  await fixture.evaluate(({ update }) =>
+    update({
+      commands: [
+        { id: "words", label: "Two more people", section: "People" },
+        { id: "phrase", label: "Merge two people", section: "People" },
+      ],
+      results: [{ id: "person:1", label: "Ada Rivers", section: "People" }],
+      fallbacks: () => [],
+    }),
+  );
+  await palette(page).fill("two people");
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Merge two people",
+    "Two more people",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText(["People"]);
+});
+
+test("a result under the id of a childless command reaches onrun", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    commands: [{ id: "person:1", label: "Ada Rivers" }],
+    results: [{ id: "person:1", label: "Ada Rivers", children: [{ id: "note", label: "Note" }] }],
+  });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1;");
+});
+
+test("a row shows a second line, and an avatar in place of its icon", async ({ page }) => {
+  await mountRecording(page, {
+    initialQuery: "ada",
+    results: [
+      {
+        id: "person:1",
+        label: "Ada Rivers",
+        description: "Example Labs",
+        avatar: { name: "Ada Rivers" },
+      },
+    ],
+  });
+  const row = page.getByRole("option");
+  await expect(row.locator(".kit-command-palette__description")).toHaveText("Example Labs");
+  await expect(row.locator(".kit-avatar")).toHaveCSS("width", "32px");
+  await expect(row.locator(".kit-command-palette__icon")).toHaveCount(0);
+  const label = (await row.locator(".kit-command-palette__label").boundingBox())!;
+  const description = (await row.locator(".kit-command-palette__description").boundingBox())!;
+  expect(description.y).toBeGreaterThanOrEqual(label.y + label.height);
+});
+
+test("the highlight stays on a listed row as late results replace each other", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "a",
+    commands: [{ id: "about", label: "About" }],
+  });
+  const selected = page.getByRole("option", { selected: true });
+  await expect(selected).toHaveText("About");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:1", label: "Ada" },
+        { id: "person:2", label: "Avi" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveText("Ada");
+  await page.keyboard.press("ArrowDown");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:2", label: "Avi" },
+        { id: "person:1", label: "Ada" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveText("Avi");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:2", label: "Avi", disabled: true },
+        { id: "person:1", label: "Ada" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveCount(0);
+  await expect(palette(page)).not.toHaveAttribute("aria-activedescendant", /./);
+  await fixture.evaluate(({ update }) => update({ results: [{ id: "person:1", label: "Ada" }] }));
+  await expect(selected).toHaveCount(0);
+  await expect(palette(page)).not.toHaveAttribute("aria-activedescendant", /./);
+});
+
+test("→ opens a row's actions only from the end of the input", async ({ page }) => {
+  await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  const input = palette(page);
+  const note = page.getByRole("option", { name: /Log note/ });
+  await input.press("ArrowLeft");
+  await input.press("ArrowRight"); // moves the caret back to the end
+  await expect(note).toHaveCount(0);
+  await expect(page.locator(".kit-command-palette__footer")).toContainText("actions ·");
+  // An input method's own arrow opens nothing.
+  await input.dispatchEvent("keydown", { key: "ArrowRight", isComposing: true });
+  await expect(note).toHaveCount(0);
+  await input.press("ArrowRight");
+  await expect(note).toBeVisible();
+  await expect(input).toHaveValue("");
+  await expect(page.getByRole("listbox", { name: "Ada Rivers" })).toBeVisible();
+  await expect(page.locator(".kit-command-palette__footer")).not.toContainText("actions");
+});
+
+test("an action's letter runs it instead of being typed, on any layout", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  const input = palette(page);
+  const ran = () => fixture.evaluate(({ host }) => host.dataset["ran"]);
+  await input.press("ArrowRight");
+  await input.press("ControlOrMeta+t");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await input.press("Shift+T");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(await ran()).toBe("person:1:track;");
+
+  await fixture.evaluate(({ update }) => update({ open: true }));
+  // A reopened field keeps its caret at the start.
+  await input.press("End");
+  await input.press("ArrowRight");
+  // The key marked N on a Russian layout.
+  await input.evaluate((el) => {
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "т", code: "KeyN", bubbles: true, cancelable: true }),
+    );
+  });
+  await expect.poll(ran).toBe("person:1:track;person:1:note;");
+});
+
+for (const key of ["ArrowLeft", "Escape", "Backspace"]) {
+  test(`${key} in an empty actions list returns to the search and the row`, async ({ page }) => {
+    const fixture = await mountRecording(page, {
+      initialQuery: "a",
+      results: [{ id: "person:0", label: "Abe" }, ADA],
+    });
+    const input = palette(page);
+    await input.press("ArrowDown");
+    await input.press("ArrowRight");
+    await expect(input).toHaveValue("");
+    // A search still running as the list opens can drop the row and bring it back.
+    await fixture.evaluate(({ update }) => update({ results: [] }));
+    await expect(page.getByRole("option", { name: /Log note/ })).toBeVisible();
+    await input.press(key);
+    await expect(input).toHaveValue("a");
+    await fixture.evaluate(
+      ({ update }, ada) => update({ results: [{ id: "person:0", label: "Abe" }, ada] }),
+      ADA,
+    );
+    await expect(page.getByRole("option", { name: "Ada Rivers", exact: true })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+  });
+}
+
+test("a row's actions follow the app's updates while they are listed", async ({ page }) => {
+  const fixture = await mountRecording(page, { commands: [ADA] });
+  await palette(page).press("ArrowRight");
+  await fixture.evaluate(
+    ({ update }, ada) =>
+      update({ commands: [{ ...ada, actions: [{ id: "stop", label: "Stop tracking" }] }] }),
+    ADA,
+  );
+  await expect(page.getByRole("option")).toHaveText(["Stop tracking"]);
+
+  await fixture.evaluate(
+    ({ update }, ada) => update({ commands: [{ ...ada, disabled: true }] }),
+    ADA,
+  );
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await palette(page).press("t");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  await palette(page).fill("");
+
+  await fixture.evaluate(({ update }, ada) => update({ commands: [ada] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await fixture.evaluate(({ update }, ada) => update({ commands: [{ ...ada, actions: [] }] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(0);
+
+  await fixture.evaluate(({ update }, ada) => update({ commands: [ada] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await fixture.evaluate(({ update }) => update({ commands: [] }));
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await palette(page).press("t");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+for (const source of ["results", "fallbacks"]) {
+  test(`a row from ${source} keeps what was last seen of it once dropped`, async ({ page }) => {
+    const fixture = await mountRecording(page, { initialQuery: "ada" });
+    const list = (rows: (typeof ADA & { disabled?: boolean })[]) =>
+      fixture.evaluate(
+        ({ update }, { source, rows }) =>
+          update(source === "results" ? { results: rows } : { fallbacks: () => rows }),
+        { source, rows },
+      );
+    const options = page.getByRole("option");
+    await list([ADA]);
+    await palette(page).press("ArrowRight");
+    await expect(options).toHaveCount(2);
+    await list([{ ...ADA, actions: [{ id: "stop", label: "Stop tracking", combo: "s" }] }]);
+    await expect(options).toContainText(["Stop tracking"]);
+    await list([]);
+    await expect(options).toContainText(["Stop tracking"]);
+
+    await list([{ ...ADA, disabled: true }]);
+    await expect(options).toHaveCount(0);
+    await list([]);
+    await expect(options).toHaveCount(0);
+    await palette(page).press("t");
+    await palette(page).press("n");
+    expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  });
+}
+
+test("an actions list filters on its own text, and leaves the app's search", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    query: "",
+    results: [ADA],
+  });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      onrun: (command, query) => (fixture.host.dataset["ran"] = `${command.id} for ${query}`),
+    }),
+  );
+  const input = palette(page);
+  const bound = () =>
+    fixture.evaluate(({ mutate }) => {
+      let query: string | undefined;
+      mutate((props) => (query = props.query));
+      return query;
+    });
+  await input.press("ArrowRight");
+  await expect(input).toHaveValue("");
+  await input.pressSequentially("ack");
+  await expect(page.getByRole("option")).toContainText(["Track"]);
+  await expect(page.getByRole("option").locator("mark")).toHaveText("ack");
+  expect(await bound()).toBe("ada");
+  // Only a listed action answers to its letter. "ack" hides the note's n.
+  await input.press("n");
+  await expect(input).toHaveValue("ackn");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+
+  await input.fill("ack");
+  await input.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1:track for ada");
+});
+
+test("going back from a low row leaves it in view", async ({ page }) => {
+  const people = Array.from({ length: 30 }, (_, i) => ({
+    ...ADA,
+    id: `person:${i}`,
+    label: `Person ${i}`,
+  }));
+  await mountRecording(page, { initialQuery: "a", results: people });
+  const selected = page.getByRole("option", { selected: true });
+  for (let i = 0; i < 20; i += 1) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
+  await expect(selected).toHaveText("Person 20");
+  await expect(selected).toBeInViewport();
+});
+
+test("a double-click on a row's actions button only opens the list", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  await page.getByRole("button", { name: "Actions for Ada Rivers" }).dblclick();
+  await expect(page.getByRole("option", { name: /Log note/ })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+/** Ada, with a note action that leaves the palette open. */
+const ADA_NOTE = {
+  ...ADA,
+  actions: [
+    { id: "person:1:note", label: "Log note", combo: "n", keepOpen: true },
+    ADA.actions[1]!,
+  ],
+};
+
+test("keepOpen leaves the palette open, and an action goes back before it runs", async ({
+  page,
+}) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    query: "",
+    commands: [ADA_NOTE],
+    results: [{ id: "facet:tag:investor", label: "investor", keepOpen: true }],
+  });
+  const input = palette(page);
+  const ran = () => fixture.evaluate(({ host }) => host.dataset["ran"]);
+  // A row.
+  await input.press("Enter");
+  await expect.poll(ran).toBe("facet:tag:investor;");
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  // An action.
+  await fixture.evaluate(({ update }) => update({ results: [] }));
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(input).toHaveValue("ada");
+  await expect(page.getByRole("option", { name: "Ada Rivers" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  // The next name is typed, and runs nothing.
+  await input.press("t");
+  await expect(input).toHaveValue("adat");
+  expect(await ran()).toBe("facet:tag:investor;person:1:note;");
+
+  // Text that the app writes as the action runs is not written over.
+  await fixture.evaluate((fixture) =>
+    fixture.update({ onrun: () => fixture.update({ query: "> Ada " }) }),
+  );
+  await input.fill("ada");
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(input).toHaveValue("> Ada ");
+
+  // Rows that the app puts up as the action runs start at the first.
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      onrun: () => fixture.update({ results: [{ id: "list:monthly", label: "Monthly" }] }),
+    }),
+  );
+  await input.fill("ada");
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(page.getByRole("option", { selected: true })).toHaveText("Monthly");
+});
+
+test("loading marks the list busy and says so while it is empty", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "zz", loading: true });
+  await expect(page.getByRole("listbox")).toHaveAttribute("aria-busy", "true");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("Searching…");
+  await fixture.evaluate(({ update }) => update({ loading: false }));
+  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+
+  // The app may still be searching as actions are listed. They are all there.
+  await fixture.evaluate(({ update }, ada) => update({ results: [ada], loading: true }), ADA);
+  await palette(page).press("ArrowRight");
+  await palette(page).fill("zzz");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+});
+
+test("the bound query follows the search field both ways", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "seed", query: "" });
+  const input = palette(page);
+  const bound = () =>
+    fixture.evaluate(({ mutate }) => {
+      let query: string | undefined;
+      mutate((props) => (query = props.query));
+      return query;
+    });
+  await expect.poll(bound).toBe("seed");
+  await input.fill("typed");
+  await expect.poll(bound).toBe("typed");
+  await fixture.evaluate(({ update }) => update({ query: "written" }));
+  await expect(input).toHaveValue("written");
+});
+
+test.describe("touch row actions", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test("the row's trailing button opens its actions", async ({ page }) => {
+    const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+    const button = page.getByRole("button", { name: "Actions for Ada Rivers" });
+    await expect(button).toHaveAttribute("tabindex", "-1");
+    expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(36);
+    await button.tap();
+    await expect(palette(page)).toBeFocused();
+    await page.getByRole("option", { name: /Track/ }).tap();
+    await expect
+      .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
+      .toBe("person:1:track;");
+  });
+});
+
+type SnippetProps = Parameters<
+  (typeof import("./fixtures/mount-command-palette.svelte.js"))["mountCommandPaletteSnippets"]
+>[0];
+
+/** A recording palette with a toolbar, a peek, and a view when `showView`. */
+async function mountSnippets(page: Page, props: Partial<SnippetProps>) {
+  await gotoPage(page, "command-palette");
+  return page.evaluateHandle(async (props) => {
+    const { mountCommandPaletteSnippets } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const fixture = mountCommandPaletteSnippets({
+      open: true,
+      commands: [],
+      onrun: (command) => {
+        fixture.host.dataset["ran"] = `${fixture.host.dataset["ran"] ?? ""}${command.id};`;
+      },
+      onviewclose: () => {
+        fixture.host.dataset["viewClosed"] = "true";
+      },
+      ...props,
+    });
+    return fixture;
+  }, props);
+}
+
+const TOKENS = [
+  { id: "tag:investor", label: "tag: investor" },
+  { id: "company:example", label: "company: Example" },
+];
+
+/** A recording palette whose pills come off when it asks, as in an app. */
+async function mountPills(page: Page, props: Partial<MountProps> = {}) {
+  const fixture = await mountRecording(page, { tokens: TOKENS, ...props });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      ontokenremove: (id) => {
+        fixture.host.dataset["removed"] = `${fixture.host.dataset["removed"] ?? ""}${id};`;
+        fixture.mutate((props) => {
+          props.tokens = props.tokens?.filter((token) => token.id !== id);
+        });
+      },
+    }),
+  );
+  return fixture;
+}
+
+test("removing a pill, by click or key, leaves the cursor in the search field", async ({
+  page,
+}) => {
+  const tokens = ["a", "b", "c", "d"].map((id) => ({ id, label: `tag: ${id}` }));
+  await mountPills(page, { tokens });
+  const removes = async (id: string, act: (button: Locator) => Promise<void>) => {
+    const button = page.getByRole("button", { name: `Remove tag: ${id}` });
+    await act(button);
+    await expect(button).toHaveCount(0);
+    await expect(palette(page)).toBeFocused();
+  };
+  const press = (key: string) => async (button: Locator) => {
+    await button.focus();
+    await page.keyboard.press(key);
+  };
+  await removes("a", (button) => button.click());
+  await removes("b", press("Enter"));
+  // Backspace takes the last pill, and Escape every one.
+  await removes("d", press("Backspace"));
+  await removes("c", press("Escape"));
+  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(0);
+});
+
+test("a held Enter that removes a pill, or closes a view, runs no row", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA], tokens: TOKENS });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      ontokenremove: (id) =>
+        fixture.mutate((props) => {
+          props.tokens = props.tokens?.filter((token) => token.id !== id);
+        }),
+    }),
+  );
+  const hold = async (name: string) => {
+    const button = page.getByRole("button", { name });
+    await button.focus();
+    await page.keyboard.down("Enter");
+    await expect(button).toHaveCount(0);
+    await expect(palette(page)).toBeFocused();
+    await page.keyboard.down("Enter"); // the same press, still held
+    await page.keyboard.up("Enter");
+    expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  };
+  await hold("Remove company: Example");
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await hold("Done");
+  await page.keyboard.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1;");
+});
+
+test("the field beside pills keeps its height as the focus moves", async ({ page }) => {
+  await mountPills(page);
+  const field = page.locator(".kit-command-palette__search .kit-search-input");
+  const height = async () => (await field.boundingBox())!.height;
+  await expect(palette(page)).toBeFocused();
+  const focused = await height();
+  await page.getByRole("button", { name: "Remove tag: investor" }).focus();
+  expect(await height()).toBe(focused);
+});
+
+test("Backspace in an empty search removes the last pill, once per press", async ({ page }) => {
+  const fixture = await mountPills(page, { initialQuery: "a" });
+  const input = palette(page);
+  await page.keyboard.down("Backspace"); // deletes the text
+  await page.keyboard.down("Backspace"); // the same press, still held
+  await page.keyboard.up("Backspace");
+  await expect(input).toHaveValue("");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBeUndefined();
+  await input.press("Backspace");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBe("company:example;");
+});
+
+test("a long pill is cut short, and keeps its remove button in the palette", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const label = `company: ${"Northwind Example Holdings ".repeat(4)}`.trim();
+  await mountPills(page, { tokens: [{ id: "company", label }] });
+  const remove = page.getByRole("button", { name: `Remove ${label}` });
+  await expect(remove).toBeVisible();
+  const dialog = (await page.getByRole("dialog").boundingBox())!;
+  const button = (await remove.boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+});
+
+test("many pills scroll in the search area, beside the field and the rows", async ({ page }) => {
+  const tokens = Array.from({ length: 200 }, (_, i) => ({ id: `tag:${i}`, label: `tag: ${i}` }));
+  const fixture = await mountRecording(page, {
+    tokens,
+    results: [{ id: "p", label: "Ada Rivers" }],
+  });
+  const area = page.locator(".kit-command-palette__search");
+  const usable = async () => {
+    await expect(palette(page)).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByRole("option")).toBeInViewport({ ratio: 0.9 });
+  };
+  await usable();
+  // Back up to the first pill, then another filter comes on.
+  await area.evaluate((el) => (el.scrollTop = 0));
+  await expect(area.getByText("tag: 0", { exact: true })).toBeInViewport();
+  await fixture.evaluate(
+    ({ update }, tokens) => update({ tokens: [...tokens, { id: "new", label: "tag: new" }] }),
+    tokens,
+  );
+  await usable();
+});
+
+test("a changed pill value or set starts over at the top of the list", async ({ page }) => {
+  const results = Array.from({ length: 40 }, (_, i) => ({
+    id: `person:${i}`,
+    label: `Person ${i}`,
+  }));
+  const fixture = await mountPills(page, { results });
+  const selected = page.getByRole("option", { selected: true });
+  const moveDown = async () => {
+    for (let i = 0; i < 20; i += 1) await page.keyboard.press("ArrowDown");
+    await expect(selected).toHaveText("Person 20");
+  };
+  const startedOver = async () => {
+    await expect(selected).toHaveText("Person 0");
+    await expect(selected).toBeInViewport();
+  };
+  await moveDown();
+  // A filter that is replaced keeps its pill's id.
+  await fixture.evaluate(
+    ({ update }, [, company]) =>
+      update({ tokens: [{ id: "tag:investor", label: "tag: founder" }, company!] }),
+    TOKENS,
+  );
+  await startedOver();
+  await moveDown();
+  await page.keyboard.press("Backspace");
+  await startedOver();
+});
+
+test("Escape clears the text, then the pills from last to first, then closes", async ({ page }) => {
+  const fixture = await mountPills(page, { initialQuery: "ada" });
+  const input = palette(page);
+  await page.keyboard.down("Escape"); // clears the text
+  await page.keyboard.down("Escape"); // held: no further
+  await page.keyboard.up("Escape");
+  await expect(input).toHaveValue("");
+  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(2);
+  await input.press("Escape");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBe(
+    "company:example;tag:investor;",
+  );
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await input.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const from of ["the search field", "Clear search", "the toolbar", "an actions list"]) {
+  test(`onbeforeclear keeps the text on an Escape from ${from}`, async ({ page }) => {
+    const fixture = await mountSnippets(page, { commands: [ADA] });
+    await fixture.evaluate((fixture) =>
+      fixture.update({
+        onbeforeclear: (query) => {
+          const asked = fixture.host.dataset["asked"];
+          fixture.host.dataset["asked"] = query;
+          return asked !== undefined;
+        },
+      }),
+    );
+    const input = palette(page);
+    if (from === "an actions list") await input.press("ArrowRight");
+    await input.fill("Log");
+    const control =
+      from === "Clear search"
+        ? page.getByRole("button", { name: "Clear search" })
+        : from === "the toolbar"
+          ? page.getByRole("textbox", { name: "Since" })
+          : input;
+    await control.press("Escape");
+    await expect(input).toHaveValue("Log");
+    await expect(input).toBeFocused();
+    expect(await fixture.evaluate(({ host }) => host.dataset["asked"])).toBe("Log");
+    await input.press("Escape");
+    await expect(input).toHaveValue("");
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+}
+
+test("a view replaces the list until Escape closes it, and only it", async ({ page }) => {
+  const fixture = await mountSnippets(page, {
+    commands: [ADA],
+    initialQuery: "ada",
+    showView: true,
+  });
+  const input = palette(page);
+  const note = page.getByRole("textbox", { name: "Note" });
+  await expect(note).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Command palette" })).toHaveCount(0);
+  await expect(input).toHaveAttribute("readonly");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  // The hidden rows cannot be run.
+  await input.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  // A control in the view that uses Escape itself leaves the view open.
+  await note.fill("@");
+  await note.press("Escape");
+  await expect(note).toHaveValue("@closed");
+  await note.press("Escape");
+  await expect(note).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("ada");
+  await expect(page.getByRole("option", { name: "Ada Rivers" })).toBeVisible();
+  expect(await fixture.evaluate(({ host }) => host.dataset["viewClosed"])).toBe("true");
+
+  // With no onviewclose, Escape goes past the view to the text, then closes.
+  await fixture.evaluate(({ update }) => update({ onviewclose: undefined, showView: false }));
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await expect(note).toBeVisible();
+  await input.press("Escape");
+  await expect(input).toHaveValue("");
+  await input.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a held action letter does not type into the view it opens", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA_NOTE] });
+  await fixture.evaluate((fixture) =>
+    fixture.update({ onrun: () => fixture.update({ showView: true }) }),
+  );
+  await palette(page).press("ArrowRight");
+  const note = page.getByRole("textbox", { name: "Note" });
+  await page.keyboard.down("n");
+  await expect(note).toBeFocused();
+  await page.keyboard.down("n"); // the same press, still held
+  await page.keyboard.up("n");
+  await expect(note).toHaveValue("");
+  await page.keyboard.press("n");
+  await expect(note).toHaveValue("n");
+});
+
+test("a view opened from the palette takes the focus for its autofocus field", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await expect(palette(page)).toBeFocused();
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
+});
+
+test("keys and presses in a view belong to its controls", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await palette(page).press("ArrowRight"); // an actions list, with letters
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  const note = page.getByRole("textbox", { name: "Note" });
+  await note.click();
+  await expect(note).toBeFocused();
+  for (const key of ["n", "t", "x", "Backspace", "Enter", "t", "ArrowUp", "ArrowRight", "n"]) {
+    await page.keyboard.press(key);
+  }
+  // The arrows moved the caret to the first line, where the last letter went.
+  await expect(note).toHaveValue("ntn\nt");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  // A press on the view's own text does not take the cursor from the note.
+  await page.getByRole("heading", { name: "New note" }).dblclick({ position: { x: 8, y: 8 } });
+  expect(await page.evaluate(() => getSelection()!.toString())).toContain("New");
+});
+
+test("keys and presses in the toolbar belong to its controls", async ({ page }) => {
+  const fixture = await mountSnippets(page, {
+    commands: [ADA, { id: "other", label: "Other" }],
+    tokens: TOKENS,
+  });
+  const input = palette(page);
+  await page.getByRole("button", { name: "Search mode" }).click();
+  await expect(input).toBeFocused();
+  const since = page.getByRole("textbox", { name: "Since" });
+  await since.click();
+  await page.keyboard.type("may");
+  for (const key of ["ArrowDown", "Enter", "Home", "ArrowRight", "Backspace"]) {
+    await page.keyboard.press(key);
+  }
+  await expect(since).toHaveValue("ay");
+  await expect(page.getByRole("option", { selected: true })).toContainText("Ada Rivers");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+test("a dropdown open in the palette covers the rows, and Escape closes it first", async ({
+  page,
+}) => {
+  const fixture = await mountSnippets(page, {
+    initialQuery: "ada",
+    commands: [ADA, { id: "lane", label: "Ada Lane" }],
+  });
+  await page.getByRole("combobox", { name: /^Sort/ }).click();
+  const option = page.getByRole("option", { name: "Date" });
+  await expect(option).toBeVisible();
+  // Opened by the mouse, so the search field still has the keys.
+  await expect(palette(page)).toBeFocused();
+  await palette(page).press("ArrowDown");
+  await palette(page).press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  await expect(page.locator(".kit-command-palette__option.highlighted")).toContainText(
+    "Ada Rivers",
+  );
+  await palette(page).press("Escape");
+  await expect(option).toHaveCount(0);
+  await expect(palette(page)).toHaveValue("ada");
+});
+
+test("a field in a popover opened from the toolbar takes presses and keys", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await page.getByRole("button", { name: "More filters" }).click();
+  const until = page.getByRole("textbox", { name: "Until" });
+  await until.click();
+  await expect(until).toBeFocused();
+  await page.keyboard.type("may");
+  await page.keyboard.press("Enter");
+  await expect(until).toHaveValue("may");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+test("hints replace the footer, for the highlighted row", async ({ page }) => {
+  await gotoPage(page, "command-palette");
+  await page.evaluate(async () => {
+    const { mountCommandPalette } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const track = { id: "track", label: "Track" };
+    const row = { id: "person:1", label: "Ada Rivers", actions: [track] };
+    mountCommandPalette({
+      open: true,
+      // Keep the fixture's deep state proxy from replacing the caller's objects.
+      commands: Object.freeze([row]) as (typeof row)[],
+      // Listed as a copy under Recent, and still handed over as the app's own.
+      recentIds: [row.id],
+      onrun: () => {},
+      hints: (highlighted) => [
+        {
+          keys: ["⇧"],
+          label: highlighted === row ? "the row" : highlighted === track ? "the action" : "no row",
+        },
+      ],
+    });
+  });
+  const footer = page.locator(".kit-command-palette__footer");
+  await expect(footer).toContainText("the row");
+  await expect(footer).not.toContainText("navigate");
+  await expect(footer).not.toContainText("close");
+  await palette(page).press("ArrowRight");
+  await expect(footer).toContainText("the action");
+  await palette(page).fill("zzz");
+  await expect(footer).toContainText("no row");
+});
+
+test("Shift held for a moment peeks at the highlighted row", async ({ page }) => {
+  await mountSnippets(page, {
+    commands: [
+      { id: "ada", label: "Ada Rivers" },
+      { id: "avi", label: "Avi Stone" },
+      { id: "nobody", label: "Nobody" },
+    ],
+  });
+  const card = page.locator(".kit-command-palette__peek");
+  // A Shift that an input method composes with starts no peek.
+  await page.clock.install();
+  await palette(page).dispatchEvent("keydown", { key: "Shift", isComposing: true });
+  await page.clock.runFor(400); // longer than the peek waits
+  await expect(card).toHaveCount(0);
+
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveText("Peek: Ada Rivers");
+  const dialog = (await page.getByRole("dialog").boundingBox())!;
+  const beside = (await card.boundingBox())!;
+  expect(beside.x).toBeGreaterThanOrEqual(dialog.x + dialog.width);
+  expect(beside.x + beside.width).toBeLessThanOrEqual(1280);
+  await page.keyboard.up("Shift");
+  await expect(card).toHaveCount(0);
+
+  // Any other key ends it, as when Shift and an arrow select text.
+  await page.keyboard.down("Shift");
+  await expect(card).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(card).toHaveCount(0);
+  await page.keyboard.up("Shift");
+
+  // A row with nothing to show leaves no empty card.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveCount(1);
+  await expect(card).toBeHidden();
+  await page.keyboard.up("Shift");
+
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveText("Peek: Ada Rivers");
+  const narrow = (await page.getByRole("dialog").boundingBox())!;
+  expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(narrow.y + narrow.height);
+  await page.keyboard.up("Shift");
 });

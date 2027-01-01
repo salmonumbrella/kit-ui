@@ -47,6 +47,6 @@ interface Props {
     sourceDiff?: Snippet<[DiffFileSlotContext]> | undefined;
     class?: string | undefined;
 }
-declare const DiffViewer: import("svelte").Component<Props, {}, "selectedPath" | "viewMode" | "wordWrap" | "viewedPaths" | "fileViews" | "query" | "filter" | "sidebarCollapsed">;
+declare const DiffViewer: import("svelte").Component<Props, {}, "query" | "selectedPath" | "viewMode" | "wordWrap" | "viewedPaths" | "fileViews" | "filter" | "sidebarCollapsed">;
 type DiffViewer = ReturnType<typeof DiffViewer>;
 export default DiffViewer;
