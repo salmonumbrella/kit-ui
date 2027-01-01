@@ -42,6 +42,7 @@
   import DraftsDemo from "./pages/DraftsDemo.svelte";
   import DisclosureDemo from "./pages/DisclosureDemo.svelte";
   import EmptyStateDemo from "./pages/EmptyStateDemo.svelte";
+  import FileDropZoneDemo from "./pages/FileDropZoneDemo.svelte";
   import FilterDropdownDemo from "./pages/FilterDropdownDemo.svelte";
   import FindBarDemo from "./pages/FindBarDemo.svelte";
   import FitStagesDemo from "./pages/FitStagesDemo.svelte";
@@ -157,6 +158,7 @@
     { id: "disclosure", label: "Disclosure", component: DisclosureDemo },
     { id: "drafts", label: "Drafts", component: DraftsDemo },
     { id: "empty-state", label: "EmptyState", component: EmptyStateDemo },
+    { id: "file-drop-zone", label: "FileDropZone", component: FileDropZoneDemo },
     { id: "filter-dropdown", label: "FilterDropdown", component: FilterDropdownDemo },
     { id: "find-bar", label: "FindBar", component: FindBarDemo },
     { id: "fit-stages", label: "FitStages", component: FitStagesDemo },

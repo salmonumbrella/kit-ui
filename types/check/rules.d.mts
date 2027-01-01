@@ -216,6 +216,16 @@ export function checkHandRolledTableSort(source: any): {
     line: number;
     message: string;
 }[];
+/** A one-file input beside an element that handles drops is a hand-rolled
+ * FileDropZone. Tabs and boards have drop handlers but no file input. Left
+ * alone: inputs for several files, a folder, any file (no `accept`), MIME types
+ * only, or a MIME wildcard, and drop handlers on text fields, the window,
+ * and components. */
+export function checkHandRolledFileDropZone(source: any, filename: any): {
+    rule: string;
+    line: number;
+    message: string;
+}[];
 /** Every table with a header must sort. A labeled TableHeaderCell needs
  * `sort={…} column="…"` (TableSort) or `sortable`; a raw `<th>` with visible
  * text cannot sort at all. The one exception is a `<Table unsorted>` (or
@@ -554,6 +564,7 @@ export const ALL_RULES: {
     "hand-rolled-status-dot": typeof checkHandRolledStatusDot;
     "hand-rolled-avatar": typeof checkHandRolledAvatar;
     "hand-rolled-folder-browser": typeof checkHandRolledFolderBrowser;
+    "hand-rolled-file-drop-zone": typeof checkHandRolledFileDropZone;
     "hand-rolled-checkbox": typeof checkHandRolledCheckbox;
     "hand-rolled-radio": typeof checkHandRolledRadio;
     "hand-rolled-toggle": typeof checkHandRolledToggle;

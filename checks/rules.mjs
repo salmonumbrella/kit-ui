@@ -870,6 +870,63 @@ function visibleText(content) {
   return text.replace(/\{(?:[#:/]|@const\s)[^}]*\}/g, "").trim();
 }
 
+/** The source with comments, `<script>` and `<style>` blocks blanked, so only
+ * markup is scanned and offsets and line numbers stay the same. */
+function blankNonMarkup(source) {
+  const blank = (text) => text.replace(/[^\n]/g, " ");
+  return source
+    .replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
+}
+
+/** A one-file input beside an element that handles drops is a hand-rolled
+ * FileDropZone. Tabs and boards have drop handlers but no file input. Left
+ * alone: inputs for several files, a folder, any file (no `accept`), MIME types
+ * only, or a MIME wildcard, and drop handlers on text fields, the window,
+ * and components. */
+export function checkHandRolledFileDropZone(source, filename) {
+  if (!filename.endsWith(".svelte")) return [];
+  const markup = blankNonMarkup(source);
+  const tagRe = /<([a-z][\w:-]*)(?=[\s/>])/g;
+  const dropTargets = [];
+  let hasFileInput = false;
+  let match;
+  while ((match = tagRe.exec(markup)) !== null) {
+    const name = match[1];
+    const end = tagEnd(markup, match.index + 1);
+    const attrs = parseAttrs(markup.slice(tagRe.lastIndex, end - 1));
+    tagRe.lastIndex = end;
+    if (name === "input") {
+      const entries = literal(attrs.get("accept"))
+        ?.split(",")
+        .map((entry) => entry.trim());
+      const extensions =
+        attrs.has("accept") &&
+        (!entries ||
+          (entries.some((entry) => entry.startsWith(".")) &&
+            !entries.some((entry) => entry.endsWith("/*"))));
+      hasFileInput ||=
+        literal(attrs.get("type")) === "file" &&
+        extensions &&
+        !attrs.has("multiple") &&
+        !attrs.has("webkitdirectory");
+    } else if (
+      !/^(textarea|svelte:(window|document|body))$/.test(name) &&
+      !attrs.has("contenteditable") &&
+      [...attrs.keys()].some((attr) => /^(ondrop|on:drop)(\||$)/.test(attr))
+    ) {
+      dropTargets.push(match.index);
+    }
+  }
+  if (!hasFileInput) return [];
+  return dropTargets.map((index) => ({
+    rule: "hand-rolled-file-drop-zone",
+    line: lineOfIndex(source, index),
+    message: "file input with its own drop target — use FileDropZone from @kenn-io/kit-ui",
+  }));
+}
+
 /** Every table with a header must sort. A labeled TableHeaderCell needs
  * `sort={…} column="…"` (TableSort) or `sortable`; a raw `<th>` with visible
  * text cannot sort at all. The one exception is a `<Table unsorted>` (or
@@ -2394,12 +2451,7 @@ export function checkStickyPopoverTrap(source, filename) {
   }
   if (!hasCandidateCss) return [];
 
-  // Blank out comments, <script>, and <style> blocks so only markup is scanned.
-  const blank = (text) => text.replace(/[^\n]/g, " ");
-  const markup = source
-    .replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, blank)
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, blank);
+  const markup = blankNonMarkup(source);
 
   const findings = [];
   const stack = [];
@@ -2544,6 +2596,7 @@ export const ALL_RULES = {
   "hand-rolled-status-dot": checkHandRolledStatusDot,
   "hand-rolled-avatar": checkHandRolledAvatar,
   "hand-rolled-folder-browser": checkHandRolledFolderBrowser,
+  "hand-rolled-file-drop-zone": checkHandRolledFileDropZone,
   "hand-rolled-checkbox": checkHandRolledCheckbox,
   "hand-rolled-radio": checkHandRolledRadio,
   "hand-rolled-toggle": checkHandRolledToggle,

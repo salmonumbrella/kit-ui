@@ -43,6 +43,8 @@ export { default as DiffViewer } from "./components/DiffViewer.svelte";
 export { defaultSelectedDiffPath, diffFileHunkCount, formatDiffFileDisplayPath, groupDiffFiles, normalizeDiffFileStatus, type DiffFileChangeFilter, type DiffFileEntry, type DiffFileGroup, type DiffFileSlotContext, type DiffFileViewerMode, type DiffMainSlotContext, type DiffNarrowBreakpoint, type DiffViewerFile, type GroupedDiffFiles, type GroupDiffFilesOptions, } from "./components/diff-viewer.js";
 export { default as EmptyState } from "./components/EmptyState.svelte";
 export { default as LoadError } from "./components/LoadError.svelte";
+export { default as FileDropZone } from "./components/FileDropZone.svelte";
+export { fileMatchesAccept } from "./components/file-drop-zone.js";
 export { default as FilterDropdown } from "./components/FilterDropdown.svelte";
 export type { FilterDropdownItem, FilterDropdownSection } from "./components/filter-dropdown.js";
 export { default as FindBar } from "./components/FindBar.svelte";
