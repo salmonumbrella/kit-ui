@@ -69,18 +69,18 @@ tooltip, so write those words beside the avatar too.
 
 ## Props
 
-| Prop         | Type                                                | Default    | Notes                                                                                                    |
-| ------------ | --------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------- |
-| `name`       | `string`                                            | —          | Accessible name and the source of the initials                                                           |
-| `src`        | `string \| null`                                    | —          | Picture URL; falls back to the initials when missing or broken                                           |
-| `colorKey`   | `string`                                            | `name`     | Stable key for the accent, such as a user ID                                                             |
-| `initials`   | `string`                                            | derived    | Replaces the derived initials                                                                            |
-| `tone`       | `"hashed" \| "neutral"`                             | `"hashed"` | `neutral` is a plain grey tile                                                                           |
-| `size`       | `number`                                            | `24`       | Width and height in pixels; the initials scale with it                                                   |
-| `shape`      | `"circle" \| "rounded" \| "square"`                 | `"circle"` | Circles for people; `rounded` or `square` for organizations, domains; a ringed avatar is always a circle |
-| `ring`       | `{ value: number; tone?: ChipTone; label: string }` | —          | Progress arc around the picture; `label` joins the accessible name and is the tooltip                    |
-| `decorative` | `boolean`                                           | `false`    | Hides the avatar from assistive technology                                                               |
-| `class`      | `string`                                            | `""`       |                                                                                                          |
+| Prop         | Type                                                | Default    | Notes                                                                                 |
+| ------------ | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `name`       | `string`                                            | —          | Accessible name and the source of the initials                                        |
+| `src`        | `string \| null`                                    | —          | Picture URL; falls back to the initials when missing or broken                        |
+| `colorKey`   | `string`                                            | `name`     | Stable key for the accent, such as a user ID                                          |
+| `initials`   | `string`                                            | derived    | Replaces the derived initials                                                         |
+| `tone`       | `"hashed" \| "neutral"`                             | `"hashed"` | `neutral` is a plain grey tile                                                        |
+| `size`       | `number`                                            | `24`       | Width and height in pixels; the initials scale with it                                |
+| `shape`      | `"circle" \| "rounded" \| "square"`                 | `"circle"` | Circles for people; `rounded` or `square` for organizations, domains                  |
+| `ring`       | `{ value: number; tone?: ChipTone; label: string }` | —          | Progress arc around the picture; `label` joins the accessible name and is the tooltip |
+| `decorative` | `boolean`                                           | `false`    | Hides the avatar from assistive technology                                            |
+| `class`      | `string`                                            | `""`       |                                                                                       |
 
 ## Scope
 

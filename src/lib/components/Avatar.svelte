@@ -54,8 +54,8 @@
   const glyph = $derived(initials ?? formatInitials(name));
   const color = $derived(tone === "hashed" ? hashColor(colorKey ?? name) : undefined);
   const ringStroke = $derived(Math.max(2, Math.round(size / 28)));
-  // The `> 0` test also turns NaN, as from 0 / 0, into an empty arc.
-  const ringShare = $derived(ring && ring.value > 0 ? Math.min(ring.value, 1) : 0);
+  // Negatives and NaN, as from 0 / 0, give an empty arc; 1 and above, a full ring.
+  const ringShare = $derived(ring && ring.value > 0 ? ring.value : 0);
 </script>
 
 <span
