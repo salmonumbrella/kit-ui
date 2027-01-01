@@ -54,8 +54,8 @@ The bar shows at every width. Render it only in your phone layout.
 ## While someone types
 
 On a touch device, the bar hides and gives up its row while an editable field
-has focus. It stays for checkboxes and read-only fields. On a desktop, it always
-stays.
+has focus. It stays for checkboxes, read-only fields and fields with
+`inputmode="none"`, which open no keyboard. On a desktop, it always stays.
 
 The bar comes back a moment after the field loses focus, so a tap on a button
 just above it still lands. Browsers without `transition-behavior: allow-discrete`

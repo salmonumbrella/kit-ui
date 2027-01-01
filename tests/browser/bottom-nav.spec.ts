@@ -64,6 +64,14 @@ test.describe("on a phone", () => {
     await expect(primary(page)).toBeVisible();
   });
 
+  test("stays visible while a field that opens no keyboard has focus", async ({ page }) => {
+    await gotoPage(page, "bottom-nav");
+    await note(page).evaluate((el) => el.setAttribute("inputmode", "none"));
+    await note(page).focus();
+    await expect(note(page)).toBeFocused();
+    await expect(primary(page)).toBeVisible();
+  });
+
   test("one tap on Save while typing saves once", async ({ page }) => {
     await gotoPage(page, "bottom-nav");
     const save = page.getByRole("button", { name: "Save", exact: true });

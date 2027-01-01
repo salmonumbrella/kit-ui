@@ -5,8 +5,6 @@
 </script>
 
 <script lang="ts">
-  import type { Component } from "svelte";
-
   interface Props {
     items: BottomNavItem[];
     /** Id of the current tab, or null when none is current. */
@@ -19,25 +17,17 @@
   }
 
   let { items, active, ariaLabel, onselect, class: className = "" }: Props = $props();
-
-  type SizedIcon = Component<{ size?: number; "aria-hidden"?: "true" }>;
-
-  // The public type is a plain Component; lucide icons take a size.
-  function iconOf(item: BottomNavItem): SizedIcon {
-    return item.icon;
-  }
 </script>
 
 <nav class={["kit-bottom-nav", className]} aria-label={ariaLabel}>
   {#each items as item (item.id)}
-    {@const Icon = iconOf(item)}
     <button
       type="button"
       class="kit-bottom-nav__tab kit-control-states"
       aria-current={item.id === active ? "page" : undefined}
       onclick={() => onselect(item.id)}
     >
-      <Icon size={20} aria-hidden="true" />
+      <item.icon size={20} aria-hidden="true" />
       <span class="kit-bottom-nav__label">{item.label}</span>
     </button>
   {/each}
@@ -58,7 +48,6 @@
     border-top: var(--border-width) solid var(--border-default);
   }
 
-  /* No hover style: it sticks after a tap and reads as a second current tab. */
   .kit-bottom-nav__tab {
     display: flex;
     flex: 1 1 0;
@@ -84,6 +73,15 @@
     color: var(--accent-blue);
   }
 
+  /* Only where a pointer hovers: after a tap the style would stick and read as a
+   * second current tab. */
+  @media (hover: hover) {
+    .kit-bottom-nav__tab:hover:not([aria-current]) {
+      background: var(--bg-surface-hover);
+      color: var(--text-primary);
+    }
+  }
+
   .kit-bottom-nav__tab:focus-visible {
     outline-offset: -2px;
   }
@@ -105,7 +103,7 @@
         visibility 0s var(--transition-fast);
     }
 
-    :global(:root:has(:read-write:focus)) .kit-bottom-nav {
+    :global(:root:has(:read-write:focus:not([inputmode="none"]))) .kit-bottom-nav {
       position: fixed;
       visibility: hidden;
       transition: none;

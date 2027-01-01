@@ -5,5 +5,5 @@ export interface BottomNavItem {
   id: string;
   label: string;
   /** Drawn at 20px above the label; a lucide icon fits. */
-  icon: Component;
+  icon: Component<{ size?: number; "aria-hidden"?: "true" }>;
 }

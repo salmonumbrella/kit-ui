@@ -29,6 +29,9 @@ for (const mode of ["touch", "forced touch", "desktop"]) {
         const field = page.getByRole("textbox", { name });
         expect.soft(await fontSize(field), name).toBe(mode === "desktop" ? desktop : 16);
       }
+      const large = page.getByRole("textbox", { name: "Large form example" });
+      await large.evaluate((el) => (el.parentElement!.style.fontSize = "20px"));
+      expect(await fontSize(large)).toBe(20);
     });
 
     test("Typeahead keeps larger custom input text", async ({ page }) => {
