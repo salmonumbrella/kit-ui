@@ -45,6 +45,28 @@ test.describe("Avatar", () => {
     await expect(list.locator(".kit-avatar").first()).toHaveAttribute("aria-hidden", "true");
   });
 
+  test("names the ring's words and fills its share of the circle", async ({ page }) => {
+    await gotoPage(page, "avatar");
+    const ada = page
+      .getByTestId("avatar-ring")
+      .getByRole("img", { name: "Ada Lovelace, Due in 5 days" });
+    await expect(ada).toHaveAttribute("title", "Due in 5 days");
+    const arc = ada.locator(".kit-avatar__ring-arc");
+    await expect(arc).toHaveAttribute("pathLength", "1");
+    await expect(arc).toHaveAttribute("stroke-dasharray", "0.75 1");
+  });
+
+  test("clamps a ring value above 1 to a full circle", async ({ page }) => {
+    await gotoPage(page, "avatar");
+    const grace = page
+      .getByTestId("avatar-ring")
+      .getByRole("img", { name: "Grace Hopper, Overdue" });
+    await expect(grace.locator(".kit-avatar__ring-arc")).toHaveAttribute(
+      "stroke-dasharray",
+      "none",
+    );
+  });
+
   for (const dark of [false, true]) {
     test(`initials meet AA contrast in ${dark ? "dark" : "light"}`, async ({ page }) => {
       await gotoPage(page, "avatar");

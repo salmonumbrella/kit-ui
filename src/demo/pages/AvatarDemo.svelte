@@ -74,6 +74,22 @@
 </DemoSection>
 
 <DemoSection
+  title="Progress ring"
+  description="ring draws an arc clockwise from the top, and its label joins the avatar's accessible name."
+  code={`<Avatar name="Ada Lovelace" size={96}
+  ring={{ value: 0.75, tone: "success", label: "Due in 5 days" }} />`}
+>
+  <div class="row" data-testid="avatar-ring">
+    <Avatar
+      name="Ada Lovelace"
+      size={96}
+      ring={{ value: 0.75, tone: "success", label: "Due in 5 days" }}
+    />
+    <Avatar name="Grace Hopper" size={96} ring={{ value: 1.4, tone: "danger", label: "Overdue" }} />
+  </div>
+</DemoSection>
+
+<DemoSection
   title="Beside a name"
   description="The avatar's accessible name is name. When the name is already written next to it, set decorative so screen readers do not hear it twice."
   code={`<Avatar name={author} decorative size={20} /> <span>{author}</span>`}

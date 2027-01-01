@@ -1,5 +1,5 @@
-import type { AvatarShape, AvatarTone } from "./avatar.js";
-export type { AvatarShape, AvatarTone };
+import type { AvatarRing, AvatarShape, AvatarTone } from "./avatar.js";
+export type { AvatarRing, AvatarShape, AvatarTone };
 interface Props {
     /** Name of the person or account: the accessible name and the source of the initials. */
     name: string;
@@ -19,6 +19,10 @@ interface Props {
     /** Hides the avatar from assistive technology when the name is already
      * written beside it. */
     decorative?: boolean;
+    /** A progress arc around the picture, clockwise from the top. `label` joins
+     * the accessible name and is the tooltip. A ringed avatar is always a
+     * circle, whatever its `shape`, so the picture never covers the ring. */
+    ring?: AvatarRing | undefined;
     class?: string;
 }
 declare const Avatar: import("svelte").Component<Props, {}, "">;
