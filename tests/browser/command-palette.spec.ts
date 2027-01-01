@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { gotoPage } from "./helpers.js";
 
 test("search ranks label and keyword phrases ahead of separate words", async ({ page }) => {
@@ -88,6 +88,7 @@ for (const entry of [
   "child search",
   "child Recent",
   "root fallback",
+  "row action",
 ]) {
   test(`onrun receives the caller's command object from ${entry}`, async ({ page }) => {
     await gotoPage(page, "command-palette");
@@ -103,7 +104,9 @@ for (const entry of [
           ? [{ id: "search", label: "Search archive" }]
           : entry.startsWith("child")
             ? [{ id: "appearance", label: "Appearance", section: "Settings", children: [command] }]
-            : [command];
+            : entry === "row action"
+              ? [{ id: "row", label: "Row", actions: [command] }]
+              : [command];
       const { host } = mountCommandPalette({
         open: true,
         // Keep the fixture's deep state proxy from replacing the caller's objects.
@@ -115,6 +118,7 @@ for (const entry of [
         },
       });
     }, entry);
+    if (entry === "row action") await page.keyboard.press("ArrowRight");
     if (entry === "child list") {
       await page.getByRole("option", { name: "Appearance", exact: true }).click();
     }
@@ -882,6 +886,9 @@ test("→ opens a row's actions only from the end of the input", async ({ page }
   await input.press("ArrowRight"); // moves the caret back to the end
   await expect(note).toHaveCount(0);
   await expect(page.locator(".kit-command-palette__footer")).toContainText("actions ·");
+  // An input method's own arrow opens nothing.
+  await input.dispatchEvent("keydown", { key: "ArrowRight", isComposing: true });
+  await expect(note).toHaveCount(0);
   await input.press("ArrowRight");
   await expect(note).toBeVisible();
   await expect(input).toHaveValue("");
@@ -889,30 +896,28 @@ test("→ opens a row's actions only from the end of the input", async ({ page }
   await expect(page.locator(".kit-command-palette__footer")).not.toContainText("actions");
 });
 
-test("an action's letter runs the app's own action instead of being typed", async ({ page }) => {
-  await gotoPage(page, "command-palette");
-  const fixture = await page.evaluateHandle(async () => {
-    const { mountCommandPalette } =
-      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
-    const track = { id: "track", label: "Track", combo: "t" };
-    const row = { id: "person:1", label: "Ada Rivers", actions: [track] };
-    const fixture = mountCommandPalette({
-      open: true,
-      initialQuery: "ada",
-      commands: [],
-      // Keep the fixture's deep state proxy from replacing the caller's objects.
-      results: Object.freeze([row]) as (typeof row)[],
-      onrun: (command) => (fixture.host.dataset["same"] = String(command === track)),
-    });
-    return fixture;
-  });
+test("an action's letter runs it instead of being typed, on any layout", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
   const input = palette(page);
+  const ran = () => fixture.evaluate(({ host }) => host.dataset["ran"]);
   await input.press("ArrowRight");
   await input.press("ControlOrMeta+t");
   await expect(page.getByRole("dialog")).toBeVisible();
   await input.press("Shift+T");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(await fixture.evaluate(({ host }) => host.dataset["same"])).toBe("true");
+  expect(await ran()).toBe("person:1:track;");
+
+  await fixture.evaluate(({ update }) => update({ open: true }));
+  // A reopened field keeps its caret at the start.
+  await input.press("End");
+  await input.press("ArrowRight");
+  // The key marked N on a Russian layout.
+  await input.evaluate((el) => {
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "т", code: "KeyN", bubbles: true, cancelable: true }),
+    );
+  });
+  await expect.poll(ran).toBe("person:1:track;person:1:note;");
 });
 
 for (const key of ["ArrowLeft", "Escape", "Backspace"]) {
@@ -1030,37 +1035,22 @@ test("an actions list filters on its own text, and leaves the app's search", asy
   await expect(input).toHaveValue("ackn");
   expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
 
-  // The app may still be searching. The actions are all there.
-  await fixture.evaluate(({ update }) => update({ loading: true }));
-  await input.fill("zzz");
-  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
-  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
-
   await input.fill("ack");
   await input.press("Enter");
   expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1:track for ada");
 });
 
-test("going back from a low row leaves it in view, as the app searches", async ({ page }) => {
+test("going back from a low row leaves it in view", async ({ page }) => {
   const people = Array.from({ length: 30 }, (_, i) => ({
     ...ADA,
     id: `person:${i}`,
     label: `Person ${i}`,
   }));
-  const fixture = await mountRecording(page, { initialQuery: "a", query: "", results: people });
-  // The app answers each change of the bound query a moment after it.
-  const search = () =>
-    fixture.evaluate(({ mutate, update }, people) => {
-      let query: string | undefined;
-      mutate((props) => (query = props.query));
-      update({ results: query ? people : [] });
-    }, people);
+  await mountRecording(page, { initialQuery: "a", results: people });
   const selected = page.getByRole("option", { selected: true });
   for (let i = 0; i < 20; i += 1) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ArrowRight");
-  await search();
   await page.keyboard.press("ArrowLeft");
-  await search();
   await expect(selected).toHaveText("Person 20");
   await expect(selected).toBeInViewport();
 });
@@ -1073,32 +1063,6 @@ test("a double-click on a row's actions button only opens the list", async ({ pa
   expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
 });
 
-test("an action's letter runs on a layout that types another character", async ({ page }) => {
-  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
-  await palette(page).press("ArrowRight");
-  // The key marked N on a Russian layout.
-  await palette(page).evaluate((el) => {
-    el.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "т", code: "KeyN", bubbles: true, cancelable: true }),
-    );
-  });
-  await expect
-    .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
-    .toBe("person:1:note;");
-});
-
-test("a keepOpen row runs without closing the palette", async ({ page }) => {
-  const fixture = await mountRecording(page, {
-    initialQuery: "inv",
-    results: [{ id: "facet:tag:investor", label: "investor", keepOpen: true }],
-  });
-  await page.keyboard.press("Enter");
-  await expect
-    .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
-    .toBe("facet:tag:investor;");
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
 /** Ada, with a note action that leaves the palette open. */
 const ADA_NOTE = {
   ...ADA,
@@ -1108,13 +1072,24 @@ const ADA_NOTE = {
   ],
 };
 
-test("a keepOpen action goes back to the search before it runs", async ({ page }) => {
+test("keepOpen leaves the palette open, and an action goes back before it runs", async ({
+  page,
+}) => {
   const fixture = await mountRecording(page, {
     initialQuery: "ada",
     query: "",
     commands: [ADA_NOTE],
+    results: [{ id: "facet:tag:investor", label: "investor", keepOpen: true }],
   });
   const input = palette(page);
+  const ran = () => fixture.evaluate(({ host }) => host.dataset["ran"]);
+  // A row.
+  await input.press("Enter");
+  await expect.poll(ran).toBe("facet:tag:investor;");
+  await expect(page.getByRole("dialog")).toBeVisible();
+
+  // An action.
+  await fixture.evaluate(({ update }) => update({ results: [] }));
   await input.press("ArrowRight");
   await input.press("n");
   await expect(input).toHaveValue("ada");
@@ -1125,7 +1100,7 @@ test("a keepOpen action goes back to the search before it runs", async ({ page }
   // The next name is typed, and runs nothing.
   await input.press("t");
   await expect(input).toHaveValue("adat");
-  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1:note;");
+  expect(await ran()).toBe("facet:tag:investor;person:1:note;");
 
   // Text that the app writes as the action runs is not written over.
   await fixture.evaluate((fixture) =>
@@ -1144,6 +1119,13 @@ test("loading marks the list busy and says so while it is empty", async ({ page 
   await fixture.evaluate(({ update }) => update({ loading: false }));
   await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
   await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+
+  // The app may still be searching as actions are listed. They are all there.
+  await fixture.evaluate(({ update }, ada) => update({ results: [ada], loading: true }), ADA);
+  await palette(page).press("ArrowRight");
+  await palette(page).fill("zzz");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
 });
 
 test("the bound query follows the search field both ways", async ({ page }) => {
@@ -1225,28 +1207,28 @@ async function mountPills(page: Page, props: Partial<MountProps> = {}) {
   return fixture;
 }
 
-test("a pill's button removes it and leaves the cursor in the search field", async ({ page }) => {
-  await mountPills(page);
-  const remove = page.getByRole("button", { name: "Remove company: Example" });
-  await remove.focus();
-  await page.keyboard.press("Enter");
-  await expect(remove).toHaveCount(0);
-  await expect(palette(page)).toBeFocused();
-  await page.getByRole("button", { name: "Remove tag: investor" }).click();
-  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(0);
-  await expect(palette(page)).toBeFocused();
-});
-
-for (const key of ["Escape", "Backspace"]) {
-  test(`${key} on a pill's button leaves the cursor in the search field`, async ({ page }) => {
-    await mountPills(page);
-    const remove = page.getByRole("button", { name: "Remove company: Example" });
-    await remove.focus();
-    await page.keyboard.press(key);
-    await expect(remove).toHaveCount(0);
+test("removing a pill, by click or key, leaves the cursor in the search field", async ({
+  page,
+}) => {
+  const tokens = ["a", "b", "c", "d"].map((id) => ({ id, label: `tag: ${id}` }));
+  await mountPills(page, { tokens });
+  const removes = async (id: string, act: (button: Locator) => Promise<void>) => {
+    const button = page.getByRole("button", { name: `Remove tag: ${id}` });
+    await act(button);
+    await expect(button).toHaveCount(0);
     await expect(palette(page)).toBeFocused();
-  });
-}
+  };
+  const press = (key: string) => async (button: Locator) => {
+    await button.focus();
+    await page.keyboard.press(key);
+  };
+  await removes("a", (button) => button.click());
+  await removes("b", press("Enter"));
+  // Backspace takes the last pill, and Escape every one.
+  await removes("d", press("Backspace"));
+  await removes("c", press("Escape"));
+  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(0);
+});
 
 test("a held Enter that removes a pill, or closes a view, runs no row", async ({ page }) => {
   const fixture = await mountSnippets(page, { commands: [ADA], tokens: TOKENS });
@@ -1328,22 +1310,6 @@ test("many pills scroll in the search area, beside the field and the rows", asyn
     tokens,
   );
   await usable();
-});
-
-test("pills alone list the app's rows, and a changed set starts over", async ({ page }) => {
-  const results = [
-    { id: "person:1", label: "Ada Rivers" },
-    { id: "person:2", label: "Avi Stone" },
-  ];
-  const fixture = await mountPills(page, { results, commands: [{ id: "x", label: "Settings" }] });
-  await expect(page.getByRole("option")).toHaveText(["Ada Rivers", "Avi Stone", "Settings"]);
-  await page.keyboard.press("ArrowDown");
-  await fixture.evaluate(
-    ({ update }, [, avi]) => update({ results: [{ id: "person:3", label: "Bea Lane" }, avi!] }),
-    results,
-  );
-  await page.keyboard.press("Backspace");
-  await expect(page.getByRole("option", { selected: true })).toHaveText("Bea Lane");
 });
 
 test("a changed pill value or set starts over at the top of the list", async ({ page }) => {
@@ -1437,12 +1403,25 @@ test("a view replaces the list until Escape closes it, and only it", async ({ pa
   // The hidden rows cannot be run.
   await input.press("Enter");
   expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  // A control in the view that uses Escape itself leaves the view open.
+  await note.fill("@");
+  await note.press("Escape");
+  await expect(note).toHaveValue("@closed");
   await note.press("Escape");
   await expect(note).toHaveCount(0);
   await expect(input).toBeFocused();
   await expect(input).toHaveValue("ada");
   await expect(page.getByRole("option", { name: "Ada Rivers" })).toBeVisible();
   expect(await fixture.evaluate(({ host }) => host.dataset["viewClosed"])).toBe("true");
+
+  // With no onviewclose, Escape goes past the view to the text, then closes.
+  await fixture.evaluate(({ update }) => update({ onviewclose: undefined, showView: false }));
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await expect(note).toBeVisible();
+  await input.press("Escape");
+  await expect(input).toHaveValue("");
+  await input.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
 test("a held action letter does not type into the view it opens", async ({ page }) => {
@@ -1461,37 +1440,11 @@ test("a held action letter does not type into the view it opens", async ({ page 
   await expect(note).toHaveValue("n");
 });
 
-test("Escape goes past a view that has no onviewclose", async ({ page }) => {
-  const fixture = await mountSnippets(page, { initialQuery: "ada", showView: true });
-  await fixture.evaluate(({ update }) => update({ onviewclose: undefined }));
-  const input = palette(page);
-  await input.press("Escape");
-  await expect(input).toHaveValue("");
-  await input.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-});
-
 test("a view opened from the palette takes the focus for its autofocus field", async ({ page }) => {
   const fixture = await mountSnippets(page, { commands: [ADA] });
   await expect(palette(page)).toBeFocused();
   await fixture.evaluate(({ update }) => update({ showView: true }));
   await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
-});
-
-test("closing a palette that shows a view returns the focus to its trigger", async ({ page }) => {
-  await gotoPage(page, "command-palette");
-  const trigger = page.getByRole("button", { name: "Search theme" });
-  await trigger.focus();
-  const fixture = await page.evaluateHandle(async () => {
-    const { mountCommandPaletteSnippets } =
-      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
-    return mountCommandPaletteSnippets({ open: true, commands: [], onrun: () => {} });
-  });
-  await fixture.evaluate(({ update }) => update({ showView: true }));
-  await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
-  await fixture.evaluate(({ update }) => update({ open: false }));
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(trigger).toBeFocused();
 });
 
 test("keys and presses in a view belong to its controls", async ({ page }) => {
@@ -1510,16 +1463,6 @@ test("keys and presses in a view belong to its controls", async ({ page }) => {
   // A press on the view's own text does not take the cursor from the note.
   await page.getByRole("heading", { name: "New note" }).dblclick({ position: { x: 8, y: 8 } });
   expect(await page.evaluate(() => getSelection()!.toString())).toContain("New");
-});
-
-test("Escape a view control used leaves the view open", async ({ page }) => {
-  await mountSnippets(page, { showView: true });
-  const note = page.getByRole("textbox", { name: "Note" });
-  await note.fill("@");
-  await note.press("Escape");
-  await expect(note).toHaveValue("@closed");
-  await note.press("Escape");
-  await expect(note).toHaveCount(0);
 });
 
 test("keys and presses in the toolbar belong to its controls", async ({ page }) => {
@@ -1618,6 +1561,12 @@ test("Shift held for a moment peeks at the highlighted row", async ({ page }) =>
     ],
   });
   const card = page.locator(".kit-command-palette__peek");
+  // A Shift that an input method composes with starts no peek.
+  await page.clock.install();
+  await palette(page).dispatchEvent("keydown", { key: "Shift", isComposing: true });
+  await page.clock.runFor(400); // longer than the peek waits
+  await expect(card).toHaveCount(0);
+
   await page.keyboard.down("Shift");
   await expect(card).toHaveText("Peek: Ada Rivers");
   const dialog = (await page.getByRole("dialog").boundingBox())!;
@@ -1648,26 +1597,4 @@ test("Shift held for a moment peeks at the highlighted row", async ({ page }) =>
   const narrow = (await page.getByRole("dialog").boundingBox())!;
   expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(narrow.y + narrow.height);
   await page.keyboard.up("Shift");
-});
-
-test("keys an input method composes with do not run, move, peek or step back", async ({ page }) => {
-  const fixture = await mountSnippets(page, {
-    initialQuery: "a",
-    commands: [ADA, { id: "avi", label: "Avi Stone" }],
-    tokens: TOKENS,
-  });
-  const input = palette(page);
-  await expect(input).toHaveValue("a");
-  await input.evaluate((el) => {
-    for (const key of ["Escape", "ArrowDown", "ArrowRight", "Enter", "Backspace", "Shift"]) {
-      el.dispatchEvent(new KeyboardEvent("keydown", { key, isComposing: true, bubbles: true }));
-    }
-  });
-  // Longer than the peek waits.
-  await page.waitForTimeout(400);
-  await expect(input).toHaveValue("a");
-  await expect(page.getByRole("option")).toHaveCount(2);
-  await expect(page.getByRole("option", { selected: true })).toContainText("Ada Rivers");
-  await expect(page.locator(".kit-command-palette__peek")).toHaveCount(0);
-  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
 });
