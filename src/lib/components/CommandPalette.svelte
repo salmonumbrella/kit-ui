@@ -259,7 +259,9 @@
         if (hosted && !bySection.has(c.section)) bySection.clear();
         let group = bySection.get(c.section);
         if (!group) {
-          const section = rows !== extra && out.at(-1)?.section === c.section ? "" : c.section;
+          // The group before can have a blank heading, so ask its row.
+          const above = out.at(-1)?.commands[0]?.section;
+          const section = rows !== extra && above === c.section ? "" : c.section;
           const key = JSON.stringify([tier, c.section, hosted && out.length]);
           group = { key, section, commands: [] };
           bySection.set(c.section, group);
@@ -439,7 +441,11 @@
     const ran = original(command);
     if (!command.keepOpen) close();
     // Before onrun, so that a search text or view it sets applies to the rows.
-    else if (opened) leaveList();
+    // No row is marked, as onrun may put up others.
+    else if (opened) {
+      opened = undefined;
+      enterList();
+    }
     onrun(ran, typed);
   }
 

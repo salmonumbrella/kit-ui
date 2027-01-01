@@ -804,6 +804,25 @@ test("host rows come first, unfiltered and in order, each listed once", async ({
     "People",
     "Recent",
   ]);
+
+  // A section that runs on from the app's rows through both ranks is headed once.
+  await fixture.evaluate(({ update }) =>
+    update({
+      commands: [
+        { id: "words", label: "Two more people", section: "People" },
+        { id: "phrase", label: "Merge two people", section: "People" },
+      ],
+      results: [{ id: "person:1", label: "Ada Rivers", section: "People" }],
+      fallbacks: () => [],
+    }),
+  );
+  await palette(page).fill("two people");
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Merge two people",
+    "Two more people",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText(["People"]);
 });
 
 test("a result under the id of a childless command reaches onrun", async ({ page }) => {
@@ -1110,6 +1129,17 @@ test("keepOpen leaves the palette open, and an action goes back before it runs",
   await input.press("ArrowRight");
   await input.press("n");
   await expect(input).toHaveValue("> Ada ");
+
+  // Rows that the app puts up as the action runs start at the first.
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      onrun: () => fixture.update({ results: [{ id: "list:monthly", label: "Monthly" }] }),
+    }),
+  );
+  await input.fill("ada");
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(page.getByRole("option", { selected: true })).toHaveText("Monthly");
 });
 
 test("loading marks the list busy and says so while it is empty", async ({ page }) => {

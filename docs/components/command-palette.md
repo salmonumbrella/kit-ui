@@ -213,8 +213,8 @@ reads the search text through `bind:query`:
   them, its actions stay listed as they were last seen.
 - A held action letter does nothing more until it is pressed again.
 - `keepOpen` runs a row or an action without closing the palette. An action
-  leaves its list before `onrun`, back to the search with the row highlighted,
-  so a view it opens closes to the results.
+  leaves its list before `onrun`, back to the search with the first enabled row
+  highlighted, so a view it opens closes to the results.
 - Running a parent opens its children and keeps the palette open without calling `onrun`.
   Its label stays visible in a truncated chip and becomes the listbox name. The search placeholder is empty while the group is open.
   Clicking or tapping the chip returns to the root; it stays out of the tab order.
@@ -281,7 +281,8 @@ reads the search text through `bind:query`:
 - `tokens` are filters that are on, each with an `id` of its own among them.
   Each is a pill with a remove button, and many pills scroll above the rows.
   Backspace in an empty search removes the last one. A held Backspace stops at
-  the empty field. A changed set of pills, or a changed `label` under the same
+  the empty field. Without `ontokenremove`, pills cannot be removed and Escape
+  closes the palette. A changed set of pills, or a changed `label` under the same
   `id`, starts over: the first row is highlighted and the list is at its top.
   The search field has the focus after a pill is removed.
 - `toolbar` controls keep their own keys. Only Escape is the palette's there. A
@@ -314,7 +315,8 @@ Each press does the first of these that applies. A held key does one.
    `onbeforeclear(query)` is asked first with that text, wherever the
    focus is, and returning false keeps the text for this press. Use it to ask
    once before discarding something like a half-typed note.
-5. Remove every pill, last first.
+5. Remove every pill, last first. Without `ontokenremove`, pills cannot be
+   removed and Escape closes the palette.
 6. Close.
 
 A control in the `view` or `toolbar` that uses Escape itself must call
