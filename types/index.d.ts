@@ -11,6 +11,8 @@ export type { SidebarGroup, SidebarLocation, SidebarSection, SidebarView, Sideba
 export { default as Avatar } from "./components/Avatar.svelte";
 export type { AvatarShape, AvatarTone } from "./components/avatar.js";
 export { default as BottomDock } from "./components/BottomDock.svelte";
+export { default as BottomNav } from "./components/BottomNav.svelte";
+export type { BottomNavItem } from "./components/bottom-nav.js";
 export { default as Button } from "./components/Button.svelte";
 export type { ButtonSize, ButtonSurface, ButtonTone } from "./components/button.js";
 export { default as Calendar } from "./components/Calendar.svelte";
