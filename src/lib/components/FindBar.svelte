@@ -264,7 +264,7 @@
     min-width: 0;
     height: 24px;
     padding: 0;
-    font-size: var(--font-size-md);
+    font-size: max(var(--font-size-md), var(--field-font-min, 0px));
     font-family: inherit;
     color: var(--text-primary);
     background: transparent;

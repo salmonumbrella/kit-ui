@@ -513,7 +513,10 @@ function contrastDeclarations(mode: ThemeMode): string {
 
 function sizeDeclarations(sizes: Record<SizeKey, string>, indent = "  "): string {
   return declarations(
-    SIZE_KEYS.map((key) => [`--font-size-${key}`, sizes[key]]),
+    [
+      ...SIZE_KEYS.map<Declaration>((key) => [`--font-size-${key}`, sizes[key]]),
+      ["--field-font-min", "16px"],
+    ],
     indent,
   );
 }

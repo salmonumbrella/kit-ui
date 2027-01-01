@@ -443,7 +443,7 @@
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-sunken, none);
     font-family: inherit;
-    font-size: var(--font-size-sm);
+    font-size: max(var(--font-size-sm), var(--field-font-min, 0px));
     line-height: 1.4;
     color: var(--text-primary);
     transition: border-color var(--transition-fast) var(--transition-ease, ease);
@@ -473,6 +473,7 @@
     border-radius: 0;
     box-shadow: none;
     font: inherit;
+    font-size: max(1em, var(--field-font-min, 0px));
     line-height: 1.5;
     resize: none;
     field-sizing: content;
