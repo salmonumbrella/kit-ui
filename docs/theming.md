@@ -159,11 +159,19 @@ resizes text:
 | `--font-size-2xl` | 1.5rem / 24px    | 1.75rem / 28px   |
 
 The touch bump follows platform convention (Apple HIG: 13pt desktop body vs
-17pt mobile; Material body 16sp), and `md` reaching 16px stops iOS Safari from
-auto-zooming focused inputs. Per-token jumps are ≈1.2×, far inside the 2.5×
+17pt mobile; Material body 16sp). Per-token jumps are ≈1.2×, far inside the 2.5×
 WCAG resize-text ceiling for swapped type. To force the touch scale outside a
 real touch device (tests, demos, device emulation), add the `kit-type-touch`
 class to `<html>`.
+
+iOS Safari zooms the page when a focused field's text is under 16px. The touch
+scale therefore also sets `--field-font-min: 16px`, the smallest text size in
+kit-ui's text fields. Larger sizes are kept, and the token is unset on desktop.
+Use it in your own fields too:
+
+```css
+font-size: max(var(--font-size-sm), var(--field-font-min, 0px));
+```
 
 **Rules for consuming apps:**
 
