@@ -879,6 +879,9 @@
   .kit-command-palette__search :global(.kit-command-palette__token-remove) {
     width: 16px;
     height: 16px;
+    /* The button insets its ×: take that back from the pill's right end, so
+     * that both ends leave the same room. */
+    margin-right: -4px;
   }
 
   .kit-command-palette__parent {
@@ -1047,6 +1050,13 @@
     height: 16px;
   }
 
+  /* Beside avatars the icon column is as wide as they are, so that labels share
+   * a left edge. */
+  .kit-command-palette__list:has(:global(.kit-avatar)) .kit-command-palette__icon {
+    flex-basis: 32px;
+    width: 32px;
+  }
+
   .kit-command-palette__footer {
     display: flex;
     align-items: center;
@@ -1087,6 +1097,7 @@
     .kit-command-palette__search :global(.kit-command-palette__token-remove) {
       width: 24px;
       height: 24px;
+      margin-right: -9px;
     }
 
     .kit-command-palette__row {

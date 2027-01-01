@@ -173,7 +173,8 @@ reads the search text through `bind:query`:
 ### Behavior
 
 - Commands accept an `icon` component, such as a Lucide icon, rendered at 16px.
-  Every row reserves the 16px icon column.
+  Every row reserves the icon column, so that labels share a left edge: 16px wide,
+  or 32px, an avatar's width, while the list shows an avatar.
 - The borderless search row is 48px tall, command rows are at least 36px tall,
   and only the results list scrolls. Shortcut badges stay right-aligned.
   The search field shows no focus ring inside the palette.
