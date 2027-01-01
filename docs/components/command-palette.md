@@ -127,7 +127,7 @@ reads the search text through `bind:query`:
 | `commands`           | `PaletteCommand[]`                                 | required                 | See [Commands](#commands)                                                                     |
 | `onrun`              | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the command                                                         |
 | `initialQuery`       | `string`                                           | `""`                     | Seeds the search on every open                                                                |
-| `query`              | `string` (bindable)                                | `""`                     | The live search text                                                                          |
+| `query`              | `string` (bindable)                                | `""`                     | The live search text. [Actions lists](#behavior) leave it as it was                           |
 | `results`            | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before Recent and commands                                         |
 | `loading`            | `boolean`                                          | `false`                  | The app is still searching                                                                    |
 | `tokens`             | `PaletteToken[]`                                   | `[]`                     | `{ id, label }`, pills before the search text                                                 |
@@ -192,21 +192,27 @@ reads the search text through `bind:query`:
   `id` as a result is left out, and an `id` repeated in `results` shows once.
   Results have no child lists; give them `actions`.
 - `loading` marks the list busy (`aria-busy`). While no row is listed it shows
-  `searchingLabel`.
+  `searchingLabel`. An actions list is never busy: its rows are already there.
 - A row with `actions` ends with a button, "Actions for …". It, or → with the
   caret at the end of the search text, lists the actions in place of the rows.
-  Enter still runs the row itself. In that list an action's one-letter `combo`
-  runs it, so the letter is not typed; other letters filter the actions. ←,
-  Escape or Backspace in an empty field goes back to the search as it was, with
-  the row highlighted. `onrun` receives the action, so give each action an `id`
-  that says which row it belongs to. The list follows updates to the row, and
-  lists nothing once the row is disabled or has no actions. It keeps the row's
-  actions if an update drops the row, as when the app clears its results because
-  the search is empty. A held action letter does nothing more until it is
-  pressed again.
+  Enter still runs the row itself.
+- An actions list filters on its own text. The field starts empty, and the
+  bound `query` stays as it was, so the app's search and results stay too. An
+  action's one-letter `combo` runs it, so the letter is not typed; other letters
+  filter the actions. Letters match as [shortcuts](#shortcut-system-utilsshortcuts)
+  do, so on a Russian layout the key marked N runs `n`; Shift is allowed. ←,
+  Escape or Backspace in an empty field goes back to the search, with the row
+  highlighted.
+- `onrun` receives the action, and the search text, not the actions filter. Give
+  each action an `id` that says which row it belongs to.
+- An actions list follows updates to its row, and lists nothing once the row is
+  disabled or has no actions, or once it is removed from `commands`. When an
+  update drops a row of `results` or `fallbacks`, as when a search replaces
+  them, its actions stay listed as they were last seen.
+- A held action letter does nothing more until it is pressed again.
 - `keepOpen` runs a row or an action without closing the palette. An action
-  leaves its list before `onrun`, back to the search as it was with the row
-  highlighted, so a view it opens closes to the results.
+  leaves its list before `onrun`, back to the search with the row highlighted,
+  so a view it opens closes to the results.
 - Running a parent opens its children and keeps the palette open without calling `onrun`.
   Its label stays visible in a truncated chip and becomes the listbox name. The search placeholder is empty while the group is open.
   Clicking or tapping the chip returns to the root; it stays out of the tab order.
@@ -228,7 +234,8 @@ reads the search text through `bind:query`:
 - `initialQuery` seeds the search on every open. `onrun` receives the trimmed
   search text as its second argument.
 - ↑/↓ move (skipping disabled), Enter runs, pointer movement highlights,
-  click runs. On every open and after typing, the highlight lands on the **first
+  click runs. A held Enter runs one row, and the later clicks of a double-click
+  run none. On every open and after typing, the highlight lands on the **first
   enabled** command (disabled leading results are skipped so Enter always
   has a runnable target). When `commands` change while the palette is open, a
   command the user moved to stays highlighted; if it is gone or disabled,
@@ -271,8 +278,9 @@ reads the search text through `bind:query`:
 
 - `tokens` are filters that are on. Each is a pill with a remove button, and
   Backspace in an empty search removes the last one. A held Backspace stops at
-  the empty field. A changed set of pills moves the highlight back to the first
-  row.
+  the empty field. A changed set of pills, or a changed `label` under the same
+  `id`, starts over: the first row is highlighted and the list is at its top.
+  The search field has the focus after a pill is removed.
 - `toolbar` controls keep their own keys. Only Escape is the palette's there. A
   press on one of its buttons leaves the cursor in the search field; a field or
   select takes it, also in a popover opened from the toolbar. While a dropdown
@@ -299,7 +307,8 @@ Each press does the first of these that applies. A held key does one.
 2. Call `onviewclose`, while `view` is set. Without `onviewclose`, go on to the
    next of these.
 3. Leave an actions list or child list, once its filter text is empty.
-4. Clear the typed text. `onbeforeclear(query)` is asked first, wherever the
+4. Clear the typed text, which in an actions list is its filter.
+   `onbeforeclear(query)` is asked first with that text, wherever the
    focus is, and returning false keeps the text for this press. Use it to ask
    once before discarding something like a half-typed note.
 5. Remove every pill, last first.

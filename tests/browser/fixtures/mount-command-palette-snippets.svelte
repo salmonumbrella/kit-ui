@@ -52,6 +52,7 @@
       }
     }}
   ></textarea>
+  <button type="button" onclick={closeView}>Done</button>
 {/snippet}
 
 {#snippet peek(row: { label: string })}

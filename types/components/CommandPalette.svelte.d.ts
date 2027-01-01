@@ -9,7 +9,8 @@ interface Props {
     onrun: (command: PaletteCommand, query: string) => void;
     /** Search text used on each open. */
     initialQuery?: string;
-    /** The live search text (bindable). */
+    /** The live search text (bindable). An actions list filters on its own text,
+     * so this stays as it was while actions are listed. */
     query?: string;
     /** Rows the app has already ranked. They come before Recent and commands
      * whatever the query, unfiltered and in this order. */

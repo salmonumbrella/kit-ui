@@ -915,7 +915,7 @@ for (const key of ["ArrowLeft", "Escape", "Backspace"]) {
     await input.press("ArrowDown");
     await input.press("ArrowRight");
     await expect(input).toHaveValue("");
-    // An app that searches as the text changes drops its rows and brings them back.
+    // A search still running as the list opens can drop the row and bring it back.
     await fixture.evaluate(({ update }) => update({ results: [] }));
     await expect(page.getByRole("option", { name: /Log note/ })).toBeVisible();
     await input.press(key);
@@ -954,6 +954,123 @@ test("a row's actions follow the app's updates while they are listed", async ({ 
   await expect(page.getByRole("option")).toHaveCount(2);
   await fixture.evaluate(({ update }, ada) => update({ commands: [{ ...ada, actions: [] }] }), ADA);
   await expect(page.getByRole("option")).toHaveCount(0);
+
+  await fixture.evaluate(({ update }, ada) => update({ commands: [ada] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await fixture.evaluate(({ update }) => update({ commands: [] }));
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await palette(page).press("t");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+for (const source of ["results", "fallbacks"]) {
+  test(`a row from ${source} keeps what was last seen of it once dropped`, async ({ page }) => {
+    const fixture = await mountRecording(page, { initialQuery: "ada" });
+    const list = (rows: (typeof ADA & { disabled?: boolean })[]) =>
+      fixture.evaluate(
+        ({ update }, { source, rows }) =>
+          update(source === "results" ? { results: rows } : { fallbacks: () => rows }),
+        { source, rows },
+      );
+    const options = page.getByRole("option");
+    await list([ADA]);
+    await palette(page).press("ArrowRight");
+    await expect(options).toHaveCount(2);
+    await list([{ ...ADA, actions: [{ id: "stop", label: "Stop tracking", combo: "s" }] }]);
+    await expect(options).toContainText(["Stop tracking"]);
+    await list([]);
+    await expect(options).toContainText(["Stop tracking"]);
+
+    await list([{ ...ADA, disabled: true }]);
+    await expect(options).toHaveCount(0);
+    await list([]);
+    await expect(options).toHaveCount(0);
+    await palette(page).press("t");
+    await palette(page).press("n");
+    expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  });
+}
+
+test("an actions list filters on its own text, and leaves the app's search", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    query: "",
+    results: [ADA],
+  });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      onrun: (command, query) => (fixture.host.dataset["ran"] = `${command.id} for ${query}`),
+    }),
+  );
+  const input = palette(page);
+  const bound = () =>
+    fixture.evaluate(({ mutate }) => {
+      let query: string | undefined;
+      mutate((props) => (query = props.query));
+      return query;
+    });
+  await input.press("ArrowRight");
+  await expect(input).toHaveValue("");
+  await input.pressSequentially("ack");
+  await expect(page.getByRole("option")).toContainText(["Track"]);
+  await expect(page.getByRole("option").locator("mark")).toHaveText("ack");
+  expect(await bound()).toBe("ada");
+
+  // The app may still be searching. The actions are all there.
+  await fixture.evaluate(({ update }) => update({ loading: true }));
+  await input.fill("zzz");
+  await expect(page.locator(".kit-command-palette__empty")).toHaveText("No matching commands");
+  await expect(page.getByRole("listbox")).not.toHaveAttribute("aria-busy");
+
+  await input.fill("ack");
+  await input.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1:track for ada");
+});
+
+test("going back from a low row leaves it in view, as the app searches", async ({ page }) => {
+  const people = Array.from({ length: 30 }, (_, i) => ({
+    ...ADA,
+    id: `person:${i}`,
+    label: `Person ${i}`,
+  }));
+  const fixture = await mountRecording(page, { initialQuery: "a", query: "", results: people });
+  // The app answers each change of the bound query a moment after it.
+  const search = () =>
+    fixture.evaluate(({ mutate, update }, people) => {
+      let query: string | undefined;
+      mutate((props) => (query = props.query));
+      update({ results: query ? people : [] });
+    }, people);
+  const selected = page.getByRole("option", { selected: true });
+  for (let i = 0; i < 20; i += 1) await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowRight");
+  await search();
+  await page.keyboard.press("ArrowLeft");
+  await search();
+  await expect(selected).toHaveText("Person 20");
+  await expect(selected).toBeInViewport();
+});
+
+test("a double-click on a row's actions button only opens the list", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  await page.getByRole("button", { name: "Actions for Ada Rivers" }).dblclick();
+  await expect(page.getByRole("option", { name: /Log note/ })).toBeVisible();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+test("an action's letter runs on a layout that types another character", async ({ page }) => {
+  const fixture = await mountRecording(page, { initialQuery: "ada", results: [ADA] });
+  await palette(page).press("ArrowRight");
+  // The key marked N on a Russian layout.
+  await palette(page).evaluate((el) => {
+    el.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "т", code: "KeyN", bubbles: true, cancelable: true }),
+    );
+  });
+  await expect
+    .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
+    .toBe("person:1:note;");
 });
 
 test("a keepOpen row runs without closing the palette", async ({ page }) => {
@@ -1106,6 +1223,44 @@ test("a pill's button removes it and leaves the cursor in the search field", asy
   await expect(palette(page)).toBeFocused();
 });
 
+for (const key of ["Escape", "Backspace"]) {
+  test(`${key} on a pill's button leaves the cursor in the search field`, async ({ page }) => {
+    await mountPills(page);
+    const remove = page.getByRole("button", { name: "Remove company: Example" });
+    await remove.focus();
+    await page.keyboard.press(key);
+    await expect(remove).toHaveCount(0);
+    await expect(palette(page)).toBeFocused();
+  });
+}
+
+test("a held Enter that removes a pill, or closes a view, runs no row", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA], tokens: TOKENS });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      ontokenremove: (id) =>
+        fixture.mutate((props) => {
+          props.tokens = props.tokens?.filter((token) => token.id !== id);
+        }),
+    }),
+  );
+  const hold = async (name: string) => {
+    const button = page.getByRole("button", { name });
+    await button.focus();
+    await page.keyboard.down("Enter");
+    await expect(button).toHaveCount(0);
+    await expect(palette(page)).toBeFocused();
+    await page.keyboard.down("Enter"); // the same press, still held
+    await page.keyboard.up("Enter");
+    expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  };
+  await hold("Remove company: Example");
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await hold("Done");
+  await page.keyboard.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1;");
+});
+
 test("the field beside pills keeps its height as the focus moves", async ({ page }) => {
   await mountPills(page);
   const field = page.locator(".kit-command-palette__search .kit-search-input");
@@ -1153,6 +1308,34 @@ test("pills alone list the app's rows, and a changed set starts over", async ({ 
   );
   await page.keyboard.press("Backspace");
   await expect(page.getByRole("option", { selected: true })).toHaveText("Bea Lane");
+});
+
+test("a changed pill value or set starts over at the top of the list", async ({ page }) => {
+  const results = Array.from({ length: 40 }, (_, i) => ({
+    id: `person:${i}`,
+    label: `Person ${i}`,
+  }));
+  const fixture = await mountPills(page, { results });
+  const selected = page.getByRole("option", { selected: true });
+  const moveDown = async () => {
+    for (let i = 0; i < 20; i += 1) await page.keyboard.press("ArrowDown");
+    await expect(selected).toHaveText("Person 20");
+  };
+  const startedOver = async () => {
+    await expect(selected).toHaveText("Person 0");
+    await expect(selected).toBeInViewport();
+  };
+  await moveDown();
+  // A filter that is replaced keeps its pill's id.
+  await fixture.evaluate(
+    ({ update }, [, company]) =>
+      update({ tokens: [{ id: "tag:investor", label: "tag: founder" }, company!] }),
+    TOKENS,
+  );
+  await startedOver();
+  await moveDown();
+  await page.keyboard.press("Backspace");
+  await startedOver();
 });
 
 test("Escape clears the text, then the pills from last to first, then closes", async ({ page }) => {

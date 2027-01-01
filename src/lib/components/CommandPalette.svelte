@@ -23,7 +23,7 @@
   import { overlayScrollbars } from "../utils/overlay-scrollbars.js";
   import { scrollFade } from "../utils/scroll-fade.js";
   import { appShortcuts } from "../utils/shortcuts.js";
-  import { formatShortcutKeys } from "../utils/shortcuts.js";
+  import { formatShortcutKeys, parseShortcut, shortcutMatches } from "../utils/shortcuts.js";
   import { RowBatches } from "./row-batches.svelte.js";
   import { ROW_BATCH, watchListEnd } from "./virtual.js";
   import Avatar from "./Avatar.svelte";
@@ -40,7 +40,8 @@
     onrun: (command: PaletteCommand, query: string) => void;
     /** Search text used on each open. */
     initialQuery?: string;
-    /** The live search text (bindable). */
+    /** The live search text (bindable). An actions list filters on its own text,
+     * so this stays as it was while actions are listed. */
     query?: string;
     /** Rows the app has already ranked. They come before Recent and commands
      * whatever the query, unfiltered and in this order. */
@@ -156,16 +157,26 @@
       });
     return { tree, allCommands, recent, originals };
   });
-  // The row whose actions are listed, and the search text to go back to. Raw,
-  // so that onrun receives the app's own action objects.
-  let opened = $state.raw<{ row: PaletteCommand; fromResults: boolean; query: string }>();
-  // Follow the row through updates. An app that drops its results while the
-  // search is empty leaves the row as it was opened.
-  const actionsRow = $derived.by(() => {
+  // The row whose actions are listed. Raw, so that onrun receives the app's own
+  // action objects.
+  let opened = $state.raw<{ row: PaletteCommand; fromCommands: boolean }>();
+  // An actions list filters on its own text, so the app's search stays as it was.
+  let filter = $state("");
+  const text = $derived(opened ? filter : query);
+  // Follow the row through updates. A command that is removed lists nothing. A
+  // result or fallback that a search drops stays as it was last seen.
+  const actionsRow = $derived.by((): PaletteCommand | undefined => {
     if (!opened) return undefined;
-    const { row, fromResults } = opened;
-    const rows = fromResults ? results : allCommands;
-    return rows.find((c) => c.id === row.id) ?? row;
+    const { row, fromCommands } = opened;
+    const typed = query.trim();
+    const rows = fromCommands
+      ? allCommands
+      : [...results, ...((typed && fallbacks?.(typed)) || [])];
+    const found = rows.find((c) => c.id === row.id);
+    // A cache that nothing reacts to, so it can be written here.
+    if (found) opened.row = found;
+    else if (fromCommands) return { ...row, disabled: true };
+    return opened.row;
   });
   // The list inside a row: its actions, or a command's children.
   const parent = $derived.by((): { label: string; children: PaletteCommand[] } | undefined => {
@@ -187,8 +198,9 @@
   }
 
   const viewing = $derived(view !== undefined);
-  // Changed filters start the list over, as typing does.
-  const tokenKey = $derived(JSON.stringify(tokens.map((token) => token.id)));
+  // Changed filters start the list over, as typing does. A filter that is
+  // replaced can keep its id, so the label counts too.
+  const tokenKey = $derived(JSON.stringify(tokens.map(({ id, label }) => [id, label])));
   const hostRows = $derived.by(() => {
     if (parent) return [];
     const ids = new Set<string>();
@@ -202,13 +214,13 @@
 
   // Rank: label prefix > label substring > keyword substring > separate words.
   const ranked = $derived.by(() => {
-    const q = foldText(query.trim());
+    const q = foldText(text.trim());
     if (!q) {
       if (parent) return [parent.children];
       const rest = tree.filter((c) => !recentIds.includes(c.id));
       return [[...recent, ...rest].filter((c) => !hostIds.has(c.id))];
     }
-    const matches = matchesWords(query);
+    const matches = matchesWords(text);
     const prefix: PaletteCommand[] = [];
     const substring: PaletteCommand[] = [];
     const keyword: PaletteCommand[] = [];
@@ -290,7 +302,7 @@
   // the palette is open cannot slide another one under the highlight. Opening,
   // typing, and entering or leaving a child list start over.
   let markedId = $derived.by((): string | undefined => {
-    void [open, query, parentId, opened, tokenKey];
+    void [open, text, parentId, opened, tokenKey];
     return undefined;
   });
   // Without one, skip disabled leading results so Enter has a runnable target.
@@ -304,7 +316,7 @@
   // A long list renders its first commands, and more as they are scrolled or
   // moved to. Each opening, query, and child list starts over.
   const batches = new RowBatches(
-    () => [open, query, parentId, opened, tokenKey],
+    () => [open, text, parentId, opened, tokenKey],
     () => highlighted,
   );
   const renderedGroups = $derived.by(() => {
@@ -323,7 +335,7 @@
 
   // New results start at the top, where the highlight goes.
   $effect(() => {
-    void query;
+    void [text, tokenKey];
     if (listEl) listEl.scrollTop = 0;
   });
 
@@ -337,9 +349,8 @@
     document.getElementById(`${uid}-option-${highlighted}`)?.scrollIntoView({ block: "nearest" });
   }
 
-  // Start a list over with `text` in the search field and `id` highlighted.
-  function enterList(text: string, id?: string): void {
-    query = text;
+  // Start a list over with `id` highlighted.
+  function enterList(id?: string): void {
     markedId = id;
     if (listEl) listEl.scrollTop = 0;
     inputEl?.focus();
@@ -348,13 +359,15 @@
 
   function setParent(id: string | undefined): void {
     parentId = id;
-    enterList("");
+    query = "";
+    enterList();
   }
 
   function openActions(row: PaletteCommand): void {
-    if (opened || row.disabled || !row.actions?.length) return;
-    opened = { row, fromResults: hostRows.includes(row), query };
-    enterList("");
+    const fromCommands = !hostRows.includes(row) && !extra.includes(row);
+    opened = { row, fromCommands };
+    filter = "";
+    enterList();
   }
 
   function leaveList(): void {
@@ -362,9 +375,9 @@
       setParent(undefined);
       return;
     }
-    const { row, query: typed } = opened;
+    const { row } = opened;
     opened = undefined;
-    enterList(typed, row.id);
+    enterList(row.id);
   }
 
   // Svelte leaves an autofocus in new content alone while the search field has
@@ -392,6 +405,12 @@
     peeking = false;
   }
 
+  // What the search field writes to.
+  function setText(value: string): void {
+    if (opened) filter = value;
+    else query = value;
+  }
+
   function removeToken(id: string): void {
     ontokenremove?.(id);
     // The pill's button leaves with the pill.
@@ -412,7 +431,7 @@
     const typed = query.trim();
     const ran = original(command);
     if (!command.keepOpen) close();
-    // Before onrun, which may write the search text or open a view.
+    // Before onrun, so that a search text or view it sets applies to the rows.
     else if (opened) leaveList();
     onrun(ran, typed);
   }
@@ -459,12 +478,12 @@
     const dropdown = paletteEl && topLayerOver(paletteEl);
     if (dropdown) dropdown.onEscape();
     else if (viewing && onviewclose) onviewclose();
-    else if (parent && !query) leaveList();
-    else if (query) {
-      if (onbeforeclear?.(query) !== false) query = "";
+    else if (parent && !text) leaveList();
+    else if (text) {
+      if (onbeforeclear?.(text) !== false) setText("");
       inputEl?.focus();
     } else if (tokens.length && ontokenremove) {
-      for (const { id } of [...tokens].reverse()) ontokenremove(id);
+      for (const { id } of [...tokens].reverse()) removeToken(id);
     } else close();
   }
 
@@ -495,7 +514,7 @@
         event.preventDefault();
         openActions(row);
       }
-    } else if (event.key === "ArrowLeft" && !modified && opened && !query) {
+    } else if (event.key === "ArrowLeft" && !modified && opened && !text) {
       event.preventDefault();
       leaveList();
     } else if (event.key === "ArrowDown") {
@@ -507,15 +526,16 @@
     } else if (event.key === "Enter" && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
       const command = flat[highlighted];
-      if (command) run(command);
-    } else if (event.key === "Backspace" && !query && parent) {
+      // A held Enter that removed a pill or closed a view lands here next.
+      if (command && !event.repeat) run(command);
+    } else if (event.key === "Backspace" && !text && parent) {
       event.preventDefault();
       // A held Backspace that emptied an action filter stays in the actions.
       if (!opened || !event.repeat) leaveList();
-    } else if (event.key === "Backspace" && !query && tokens.length) {
+    } else if (event.key === "Backspace" && !text && tokens.length) {
       event.preventDefault();
       // A held Backspace that emptied the field leaves the filters alone.
-      if (!event.repeat) ontokenremove?.(tokens.at(-1)!.id);
+      if (!event.repeat) removeToken(tokens.at(-1)!.id);
     } else if (opened && parent) {
       runLetter(event, parent.children);
     }
@@ -529,8 +549,18 @@
   // While actions are listed, an action's letter runs it instead of being typed.
   function runLetter(event: KeyboardEvent, actions: PaletteLeaf[]): void {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const key = event.key.toLowerCase();
-    const action = actions.find((a) => a.combo?.length === 1 && a.combo.toLowerCase() === key);
+    // Shift is left out, so that a capital runs the action too.
+    const press = {
+      key: event.key,
+      code: event.code,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+    };
+    const action = actions.find(
+      (a) => a.combo?.length === 1 && shortcutMatches(parseShortcut(a.combo), press, false),
+    );
     if (!action) return;
     event.preventDefault();
     event.stopPropagation();
@@ -572,7 +602,10 @@
     onpointermove={() => {
       if (!command.disabled) markedId = command.id;
     }}
-    onclick={() => run(command)}
+    onclick={(event) => {
+      // The later clicks of a double-click can land on a row that just appeared.
+      if (event.detail < 2) run(command);
+    }}
   >
     {#if command.avatar}
       <Avatar
@@ -597,7 +630,7 @@
         {#each
           highlightSegments(
             command.label,
-            matchedIds.has(command.id) || hostIds.has(command.id) ? query.trim() : "",
+            matchedIds.has(command.id) || hostIds.has(command.id) ? text.trim() : "",
           ) as segment, si (si)
         }
           {#if segment.match}<mark>{segment.text}</mark>{:else}{segment.text}{/if}
@@ -676,7 +709,7 @@
         {/if}
         <SearchInput
           bind:inputEl
-          bind:value={query}
+          bind:value={() => text, setText}
           placeholder={parent ? "" : placeholder}
           block
           readonly={viewing}
@@ -705,12 +738,14 @@
           role="listbox"
           id="{uid}-listbox"
           aria-label={parent?.label ?? ariaLabel}
-          aria-busy={loading || undefined}
+          aria-busy={(loading && !opened) || undefined}
           {@attach scrollFade}
           {@attach overlayScrollbars({ axis: "both", host: paletteEl })}
         >
           {#if flat.length === 0}
-            <div class="kit-command-palette__empty">{loading ? searchingLabel : emptyLabel}</div>
+            <div class="kit-command-palette__empty">
+              {loading && !opened ? searchingLabel : emptyLabel}
+            </div>
           {/if}
           {#each renderedGroups as group (group.key)}
             {#if group.section}
