@@ -882,9 +882,9 @@ function blankNonMarkup(source) {
 
 /** A one-file input beside an element that handles drops is a hand-rolled
  * FileDropZone. Tabs and boards have drop handlers but no file input. Left
- * alone: inputs for several files, a folder, any file (no `accept`) or only
- * MIME types, which FileDropZone does not take, and drop handlers on text
- * fields, the window, and components. */
+ * alone: inputs for several files, a folder, any file (no `accept`), MIME types
+ * only, or a MIME wildcard, and drop handlers on text fields, the window,
+ * and components. */
 export function checkHandRolledFileDropZone(source, filename) {
   if (!filename.endsWith(".svelte")) return [];
   const markup = blankNonMarkup(source);
@@ -898,13 +898,14 @@ export function checkHandRolledFileDropZone(source, filename) {
     const attrs = parseAttrs(markup.slice(tagRe.lastIndex, end - 1));
     tagRe.lastIndex = end;
     if (name === "input") {
-      // A literal `accept` must name an extension; an expression may.
+      const entries = literal(attrs.get("accept"))
+        ?.split(",")
+        .map((entry) => entry.trim());
       const extensions =
         attrs.has("accept") &&
-        (literal(attrs.get("accept"))
-          ?.split(",")
-          .some((entry) => entry.trim().startsWith(".")) ??
-          true);
+        (!entries ||
+          (entries.some((entry) => entry.startsWith(".")) &&
+            !entries.some((entry) => entry.endsWith("/*"))));
       hasFileInput ||=
         literal(attrs.get("type")) === "file" &&
         extensions &&

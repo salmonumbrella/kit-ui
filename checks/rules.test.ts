@@ -985,6 +985,7 @@ describe("hand-rolled components", () => {
       'accept=".csv" multiple',
       'accept=".csv" webkitdirectory',
       'accept="image/*"',
+      'accept=".pdf,image/*"',
       "",
     ]) {
       const upload = svelte(``, `<div ondrop={drop}><input type="file" ${attrs} /></div>`);

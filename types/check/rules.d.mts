@@ -218,9 +218,9 @@ export function checkHandRolledTableSort(source: any): {
 }[];
 /** A one-file input beside an element that handles drops is a hand-rolled
  * FileDropZone. Tabs and boards have drop handlers but no file input. Left
- * alone: inputs for several files, a folder, any file (no `accept`) or only
- * MIME types, which FileDropZone does not take, and drop handlers on text
- * fields, the window, and components. */
+ * alone: inputs for several files, a folder, any file (no `accept`), MIME types
+ * only, or a MIME wildcard, and drop handlers on text fields, the window,
+ * and components. */
 export function checkHandRolledFileDropZone(source: any, filename: any): {
     rule: string;
     line: number;
