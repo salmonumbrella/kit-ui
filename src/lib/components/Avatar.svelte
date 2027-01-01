@@ -179,11 +179,14 @@
     border-radius: 50%;
   }
 
-  .kit-avatar__ring {
+  /* A container's icon styles, such as Chip's, must not move the ring. */
+  .kit-avatar > .kit-avatar__ring {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    margin: 0;
+    transform: none;
   }
 
   .kit-avatar__ring-track {

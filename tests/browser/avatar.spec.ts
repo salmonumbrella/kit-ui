@@ -115,6 +115,27 @@ test.describe("Avatar", () => {
     ]);
     const tiny = (await mounted.getByRole("img", { name: "Tiny, Due soon" }).boundingBox())!;
     expect([tiny.width, tiny.height]).toEqual([6, 6]);
+
+    // Chip styles the icons in its label, which must not move a ring.
+    await page.evaluate(async () => {
+      const [{ createRawSnippet, flushSync, mount }, { default: Chip }] = await Promise.all([
+        import("/node_modules/.vite/deps/svelte.js"),
+        import("/src/lib/components/Chip.svelte"),
+      ]);
+      const target = document.querySelector('[data-testid="mounted-rings"]')!;
+      const avatars = [...target.children];
+      const children = createRawSnippet(() => ({ render: () => "<span></span>" }));
+      mount(Chip, { target, props: { children } });
+      flushSync();
+      target.querySelector(".kit-chip__label")!.append(...avatars);
+    });
+    const chipped = mounted.locator(".kit-chip__label .kit-avatar");
+    await expect(chipped).toHaveCount(2);
+    for (const avatar of await chipped.all()) {
+      expect(await avatar.locator(".kit-avatar__ring").boundingBox()).toEqual(
+        await avatar.boundingBox(),
+      );
+    }
   });
 
   test("clamps a ring value above 1 to a full circle", async ({ page }) => {
