@@ -197,12 +197,13 @@ reads the search text through `bind:query`:
   caret at the end of the search text, lists the actions in place of the rows.
   Enter still runs the row itself.
 - An actions list filters on its own text. The field starts empty, and the
-  bound `query` stays as it was, so the app's search and results stay too. An
-  action's one-letter `combo` runs it, so the letter is not typed; other letters
-  filter the actions. Letters match as [shortcuts](#shortcut-system-utilsshortcuts)
-  do, so on a Russian layout the key marked N runs `n`; Shift is allowed. ←,
-  Escape or Backspace in an empty field goes back to the search, with the row
-  highlighted.
+  bound `query` stays as it was, so the app's search and results stay too. A
+  listed action's one-letter `combo` runs it, so the letter is not typed; other
+  letters filter the actions. Give each action in a row its own letter, ignoring
+  case: the first listed action with a letter takes it, even when that action is
+  disabled. Letters match as [shortcuts](#shortcut-system-utilsshortcuts) do, so
+  on a Russian layout the key marked N runs `n`; Shift is allowed. ←, Escape or
+  Backspace in an empty field goes back to the search, with the row highlighted.
 - `onrun` receives the action, and the search text, not the actions filter. Give
   each action an `id` that says which row it belongs to.
 - An actions list follows updates to its row, and lists nothing once the row is
@@ -276,7 +277,8 @@ reads the search text through `bind:query`:
 </CommandPalette>
 ```
 
-- `tokens` are filters that are on. Each is a pill with a remove button, and
+- `tokens` are filters that are on, each with an `id` of its own among them.
+  Each is a pill with a remove button, and many pills scroll above the rows.
   Backspace in an empty search removes the last one. A held Backspace stops at
   the empty field. A changed set of pills, or a changed `label` under the same
   `id`, starts over: the first row is highlighted and the list is at its top.

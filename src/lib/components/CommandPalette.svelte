@@ -126,6 +126,7 @@
   let parentId = $state<string>();
   let inputEl = $state<HTMLInputElement>();
   let listEl = $state<HTMLDivElement>();
+  let searchEl = $state<HTMLDivElement>();
   const { tree, allCommands, recent, originals } = $derived.by(() => {
     const originals = new WeakMap<PaletteCommand, PaletteCommand>();
     const tree = commands.map((c) => {
@@ -339,6 +340,12 @@
     if (listEl) listEl.scrollTop = 0;
   });
 
+  // Many pills scroll in the search area, and the field comes after them.
+  $effect(() => {
+    void tokenKey;
+    if (searchEl) searchEl.scrollTop = searchEl.scrollHeight;
+  });
+
   $effect(() => {
     if (parentId !== undefined && !parent) setParent(undefined);
   });
@@ -424,7 +431,7 @@
   function run(command: PaletteCommand): void {
     if (command.disabled) return;
     endKeyPress();
-    if (!parent && command.children && tree.some((c) => c.id === command.id)) {
+    if (!parent && command.children && tree.some((c) => c.id === command.id && c.children)) {
       setParent(command.id);
       return;
     }
@@ -537,7 +544,7 @@
       // A held Backspace that emptied the field leaves the filters alone.
       if (!event.repeat) removeToken(tokens.at(-1)!.id);
     } else if (opened && parent) {
-      runLetter(event, parent.children);
+      runLetter(event, flat);
     }
   }
 
@@ -673,6 +680,7 @@
       <!-- Focus stays in the field; combobox wiring announces the
            highlighted option to assistive tech as arrows move it. -->
       <div
+        bind:this={searchEl}
         class={[
           "kit-command-palette__search",
           tokens.length > 0 && "kit-command-palette__search--tokens",
@@ -858,6 +866,9 @@
     height: auto;
     min-height: 48px;
     padding-block: var(--space-2);
+    /* Many pills scroll here, and leave the rows some room. */
+    max-height: min(12rem, 30vh);
+    overflow-y: auto;
   }
 
   /* A long pill is cut short rather than push its remove button out. */

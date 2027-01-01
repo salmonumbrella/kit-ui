@@ -802,6 +802,16 @@ test("host rows come first, unfiltered and in order, each listed once", async ({
   ]);
 });
 
+test("a result under the id of a childless command reaches onrun", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    commands: [{ id: "person:1", label: "Ada Rivers" }],
+    results: [{ id: "person:1", label: "Ada Rivers", children: [{ id: "note", label: "Note" }] }],
+  });
+  await page.keyboard.press("Enter");
+  await expect.poll(() => fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1;");
+});
+
 test("a row shows a second line, and an avatar in place of its icon", async ({ page }) => {
   await mountRecording(page, {
     initialQuery: "ada",
@@ -1015,6 +1025,10 @@ test("an actions list filters on its own text, and leaves the app's search", asy
   await expect(page.getByRole("option")).toContainText(["Track"]);
   await expect(page.getByRole("option").locator("mark")).toHaveText("ack");
   expect(await bound()).toBe("ada");
+  // Only a listed action answers to its letter. "ack" hides the note's n.
+  await input.press("n");
+  await expect(input).toHaveValue("ackn");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
 
   // The app may still be searching. The actions are all there.
   await fixture.evaluate(({ update }) => update({ loading: true }));
@@ -1292,6 +1306,28 @@ test("a long pill is cut short, and keeps its remove button in the palette", asy
   const dialog = (await page.getByRole("dialog").boundingBox())!;
   const button = (await remove.boundingBox())!;
   expect(button.x + button.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+});
+
+test("many pills scroll in the search area, beside the field and the rows", async ({ page }) => {
+  const tokens = Array.from({ length: 200 }, (_, i) => ({ id: `tag:${i}`, label: `tag: ${i}` }));
+  const fixture = await mountRecording(page, {
+    tokens,
+    results: [{ id: "p", label: "Ada Rivers" }],
+  });
+  const area = page.locator(".kit-command-palette__search");
+  const usable = async () => {
+    await expect(palette(page)).toBeInViewport({ ratio: 0.9 });
+    await expect(page.getByRole("option")).toBeInViewport({ ratio: 0.9 });
+  };
+  await usable();
+  // Back up to the first pill, then another filter comes on.
+  await area.evaluate((el) => (el.scrollTop = 0));
+  await expect(area.getByText("tag: 0", { exact: true })).toBeInViewport();
+  await fixture.evaluate(
+    ({ update }, tokens) => update({ tokens: [...tokens, { id: "new", label: "tag: new" }] }),
+    tokens,
+  );
+  await usable();
 });
 
 test("pills alone list the app's rows, and a changed set starts over", async ({ page }) => {

@@ -38,6 +38,7 @@ export type PaletteLeaf = Omit<PaletteCommand, "children">;
 
 /** A filter shown as a removable pill before the search text. */
 export interface PaletteToken {
+  /** Unique among `tokens`. */
   id: string;
   label: string;
 }
