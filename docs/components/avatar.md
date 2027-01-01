@@ -31,10 +31,37 @@ renamed person keeps their color. The tint and the initials mix the accent
 toward the page surface and the primary ink, so both themes stay legible.
 `tone="neutral"` drops the accent for a grey tile.
 
+## Progress ring
+
+Pass `ring` to show how far along something is, such as how close a person is
+to being due for a message.
+
+```svelte
+<Avatar
+  name="Ada Lovelace"
+  size={96}
+  ring={{ value: 0.75, tone: "success", label: "Due in 5 days" }}
+/>
+```
+
+`value` is the share of the circle to fill, from 0 to 1; values outside that
+range are clamped. The arc runs clockwise from the top over a faint track in the
+same tone.
+`tone` is a [Chip](chip.md) tone and defaults to `neutral`. `label` says what
+the ring means: it follows the name for screen readers ("Ada Lovelace, Due in
+5 days") and shows as the tooltip on hover.
+
+The ring fits inside `size`, so the picture gets smaller. Initials are too small
+to read in a ringed avatar under a `size` of 32. A ringed avatar is a circle
+whatever its `shape`. Leave `ring` out when there is no progress to show: a
+`value` of 0 still draws the track and keeps the label.
+
 ## Accessibility
 
-The avatar is an image named `name`. When the name is already written beside
-it, set `decorative` so screen readers do not read it twice.
+The avatar is an image named `name`, followed by the ring's `label` if it has
+one. When the name is already written beside it, set `decorative` so screen
+readers do not read it twice. `decorative` also drops the ring's label and
+tooltip, so write those words beside the avatar too.
 
 ```svelte
 <Avatar name={comment.author} decorative size={20} /> <span>{comment.author}</span>
@@ -42,20 +69,22 @@ it, set `decorative` so screen readers do not read it twice.
 
 ## Props
 
-| Prop         | Type                                | Default    | Notes                                                                |
-| ------------ | ----------------------------------- | ---------- | -------------------------------------------------------------------- |
-| `name`       | `string`                            | —          | Accessible name and the source of the initials                       |
-| `src`        | `string \| null`                    | —          | Picture URL; falls back to the initials when missing or broken       |
-| `colorKey`   | `string`                            | `name`     | Stable key for the accent, such as a user ID                         |
-| `initials`   | `string`                            | derived    | Replaces the derived initials                                        |
-| `tone`       | `"hashed" \| "neutral"`             | `"hashed"` | `neutral` is a plain grey tile                                       |
-| `size`       | `number`                            | `24`       | Width and height in pixels; the initials scale with it               |
-| `shape`      | `"circle" \| "rounded" \| "square"` | `"circle"` | Circles for people; `rounded` or `square` for organizations, domains |
-| `decorative` | `boolean`                           | `false`    | Hides the avatar from assistive technology                           |
-| `class`      | `string`                            | `""`       |                                                                      |
+| Prop         | Type                                                | Default    | Notes                                                                                 |
+| ------------ | --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------- |
+| `name`       | `string`                                            | —          | Accessible name and the source of the initials                                        |
+| `src`        | `string \| null`                                    | —          | Picture URL; falls back to the initials when missing or broken                        |
+| `colorKey`   | `string`                                            | `name`     | Stable key for the accent, such as a user ID                                          |
+| `initials`   | `string`                                            | derived    | Replaces the derived initials                                                         |
+| `tone`       | `"hashed" \| "neutral"`                             | `"hashed"` | `neutral` is a plain grey tile                                                        |
+| `size`       | `number`                                            | `24`       | Width and height in pixels; the initials scale with it                                |
+| `shape`      | `"circle" \| "rounded" \| "square"`                 | `"circle"` | Circles for people; `rounded` or `square` for organizations, domains                  |
+| `ring`       | `{ value: number; tone?: ChipTone; label: string }` | —          | Progress arc around the picture; `label` joins the accessible name and is the tooltip |
+| `decorative` | `boolean`                                           | `false`    | Hides the avatar from assistive technology                                            |
+| `class`      | `string`                                            | `""`       |                                                                                       |
 
 ## Scope
 
-Avatar draws one picture. Presence dots, overlapping stacks with a "+N" count,
-and a hover card with the person's details stay in the app: put a `StatusDot`
-or a `Tooltip` around it where a screen needs one.
+Avatar draws one picture and an optional progress ring. Presence dots,
+overlapping stacks with a "+N" count, and a hover card with the person's
+details stay in the app: put a `StatusDot` or a `Tooltip` around it where a
+screen needs one.

@@ -9,7 +9,7 @@ export type { AdaptiveActionGridFrame, AdaptiveActionGridItem, AdaptiveActionGri
 export { default as AppSidebar } from "./components/AppSidebar.svelte";
 export type { SidebarGroup, SidebarLocation, SidebarSection, SidebarView, SidebarViewRun, } from "./components/app-sidebar.js";
 export { default as Avatar } from "./components/Avatar.svelte";
-export type { AvatarShape, AvatarTone } from "./components/avatar.js";
+export type { AvatarRing, AvatarShape, AvatarTone } from "./components/avatar.js";
 export { default as BottomDock } from "./components/BottomDock.svelte";
 export { default as Button } from "./components/Button.svelte";
 export type { ButtonSize, ButtonSurface, ButtonTone } from "./components/button.js";

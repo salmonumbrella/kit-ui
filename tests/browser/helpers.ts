@@ -159,6 +159,13 @@ async function seenColors(locator: Locator): Promise<{ text: Rgba; background: R
   return { text: parseColor(color), background: rgb };
 }
 
+/** An element's background composited over its ancestors', as an rgb()
+ * color. */
+export async function seenBackground(locator: Locator): Promise<string> {
+  const [r, g, b] = (await seenColors(locator)).background;
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
 /** WCAG 2.x relative-luminance contrast between an element's text color
  * and its effective (alpha-composited) background. */
 export async function contrastOf(locator: Locator): Promise<number> {
