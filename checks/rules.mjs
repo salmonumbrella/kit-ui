@@ -532,6 +532,21 @@ export function checkHandRolledStatusBar(source) {
   return findings;
 }
 
+/** Bottom tab bars duplicate BottomNav. Allow kit-bottom-nav retheming. */
+export function checkHandRolledBottomNav(source) {
+  const findings = [];
+  const re = /(?:class="[^"]*|\.)\b(?<!kit-)bottom-(?:nav|tab-bar)\b/g;
+  let match;
+  while ((match = re.exec(source)) !== null) {
+    findings.push({
+      rule: "hand-rolled-bottom-nav",
+      line: lineOfIndex(source, match.index),
+      message: "bottom tab bar markup — use BottomNav from @kenn-io/kit-ui",
+    });
+  }
+  return findings;
+}
+
 /** Hand-rolled app header bars duplicate TopBar. Matches the class names
  * both apps' AppHeaders converged on (app-header / header-left /
  * header-right); kit-top-bar is exempt. */
@@ -2523,6 +2538,7 @@ export const ALL_RULES = {
   "hand-rolled-popover-card": checkHandRolledPopoverCard,
   "hand-rolled-card": checkHandRolledCard,
   "hand-rolled-status-bar": checkHandRolledStatusBar,
+  "hand-rolled-bottom-nav": checkHandRolledBottomNav,
   "hand-rolled-code-block": checkHandRolledCodeBlock,
   "hand-rolled-copy-command": checkHandRolledCopyCommand,
   "hand-rolled-empty-state": checkHandRolledEmptyState,
