@@ -38,6 +38,19 @@ interactive elements are invalid HTML with broken keyboard behavior.
 </Chip>
 ```
 
+## Pressed
+
+A chip that switches something on and off, such as a filter, takes `pressed`. It
+renders `aria-pressed`, and a pressed chip takes the accent wash with a ring,
+whatever its `tone`. Leave `pressed` unset on a chip that only runs an action.
+A popover trigger uses `expanded` instead.
+
+```svelte
+<Chip interactive tone="neutral" pressed={tracked} onclick={() => (tracked = !tracked)}>
+  Tracked
+</Chip>
+```
+
 ## Props
 
 | Prop                                                 | Type                                                                                                            | Default | Notes                                                                                                                           |
@@ -49,6 +62,7 @@ interactive elements are invalid HTML with broken keyboard behavior.
 | `uppercase`                                          | `boolean`                                                                                                       | `true`  | Set `false` for plain-case labels                                                                                               |
 | `disabled`                                           | `boolean`                                                                                                       | `false` | Interactive only                                                                                                                |
 | `expanded`                                           | `boolean`                                                                                                       | —       | `aria-expanded` for popover triggers                                                                                            |
+| `pressed`                                            | `boolean`                                                                                                       | —       | Interactive only: `aria-pressed` and the pressed look                                                                           |
 | `title`, `style`, `class`, `ariaLabel`, `dataTestid` |                                                                                                                 | —       | Passthroughs                                                                                                                    |
 | `onclick`                                            | `(event: MouseEvent) => void`                                                                                   | —       | Interactive only                                                                                                                |
 | `children`                                           | `Snippet`                                                                                                       | —       | Label content                                                                                                                   |

@@ -355,3 +355,44 @@ test("the edge of an unchecked checkbox and radio reaches 3:1 in every theme", a
     .map(({ at, ratio }) => `${at}: ${ratio.toFixed(2)}`);
   expect(faint).toEqual([]);
 });
+
+test("a pressed chip reaches AA in every theme, over any tone", async ({ page }) => {
+  await gotoPage(page, "chip");
+  const themes = await page.evaluate(async (fills) => {
+    const [{ mountChip }, { KIT_THEMES }] = await Promise.all([
+      import("/tests/browser/fixtures/mount-chip.svelte.ts"),
+      import("/src/lib/stores/theme.svelte.ts"),
+    ]);
+    const hosts = fills.map((fill) => {
+      const host = document.createElement("div");
+      host.style.background = `var(${fill})`;
+      for (const tone of [undefined, "success", "muted"] as const) {
+        mountChip({ interactive: true, pressed: true, tone, label: "Tracked 12" }, host);
+      }
+      return host;
+    });
+    document.body.replaceChildren(...hosts);
+    return ["", ...KIT_THEMES.map((theme) => theme.name)];
+  }, CHOICE_FILLS);
+  const chips = page.locator(".kit-chip--pressed");
+  await expect(chips).toHaveCount(CHOICE_FILLS.length * 3);
+  const faint: string[] = [];
+  for (const theme of themes) {
+    for (const mode of ["", "dark", "high-contrast", "dark high-contrast"]) {
+      await page.evaluate(
+        ([name, classes]) => {
+          document.documentElement.className = classes!;
+          document.documentElement.dataset["kitTheme"] = name!;
+        },
+        [theme, mode],
+      );
+      for (const [i, chip] of (await chips.all()).entries()) {
+        const ratio = await contrastOf(chip);
+        if (ratio < 4.5) {
+          faint.push(`${theme || "default"} ${mode || "light"} chip ${i}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  }
+  expect(faint).toEqual([]);
+});

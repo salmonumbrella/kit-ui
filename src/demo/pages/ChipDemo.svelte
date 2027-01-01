@@ -6,6 +6,7 @@
   import DemoSection from "../DemoSection.svelte";
 
   let stateOpen = $state(false);
+  let filter = $state<string | undefined>("Tracked");
 
   const tones = [
     "muted",
@@ -55,6 +56,32 @@
   <Chip tone="info" interactive onclick={() => {}}>Filter: open</Chip>
   <Chip tone="muted" interactive disabled>Disabled</Chip>
   <Chip tone="neutral" uppercase={false}>Plain case</Chip>
+</DemoSection>
+
+<DemoSection
+  title="Pressed"
+  description="Set pressed on an interactive chip that switches something on and off, such as a filter. Press the chip that is on to clear it."
+  code={`{#each ["Tracked", "Investors", "Board"] as name}
+  <Chip
+    interactive
+    tone="neutral"
+    pressed={filter === name}
+    onclick={() => (filter = filter === name ? undefined : name)}
+  >
+    {name}
+  </Chip>
+{/each}`}
+>
+  {#each ["Tracked", "Investors", "Board"] as name (name)}
+    <Chip
+      interactive
+      tone="neutral"
+      pressed={filter === name}
+      onclick={() => (filter = filter === name ? undefined : name)}
+    >
+      {name}
+    </Chip>
+  {/each}
 </DemoSection>
 
 <DemoSection
