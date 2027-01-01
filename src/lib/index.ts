@@ -205,6 +205,8 @@ export type {
 } from "./components/search-by-meaning.js";
 
 export { default as SearchInput } from "./components/SearchInput.svelte";
+export { default as SegmentedMeter } from "./components/SegmentedMeter.svelte";
+export type { MeterSegment } from "./components/segmented-meter.js";
 export { default as SegmentedControl } from "./components/SegmentedControl.svelte";
 export type {
   SegmentedControlOption,

@@ -100,6 +100,8 @@ export { default as SearchByMeaningHint } from "./components/SearchByMeaningHint
 export { formatSize } from "./components/search-by-meaning.js";
 export type { SearchByMeaningState, SearchByMeaningLabels, } from "./components/search-by-meaning.js";
 export { default as SearchInput } from "./components/SearchInput.svelte";
+export { default as SegmentedMeter } from "./components/SegmentedMeter.svelte";
+export type { MeterSegment } from "./components/segmented-meter.js";
 export { default as SegmentedControl } from "./components/SegmentedControl.svelte";
 export type { SegmentedControlOption, SegmentedControlTone, } from "./components/segmented-control.js";
 export { default as SelectDropdown } from "./components/SelectDropdown.svelte";
