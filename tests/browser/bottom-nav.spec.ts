@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { gotoPage } from "./helpers.js";
+import { colorContrast, gotoPage, setTheme } from "./helpers.js";
 
 const primary = (page: Page) => page.getByRole("navigation", { name: "Primary" });
 const note = (page: Page) => page.getByRole("textbox", { name: "Note" });
@@ -24,6 +24,38 @@ test("marks the current item, reports repeat selections and stays visible while 
   await note(page).focus();
   await expect(note(page)).toBeFocused();
   await expect(primary(page)).toBeVisible();
+});
+
+test("the current tab's label reads at 4.5:1 in every theme and mode", async ({ page }) => {
+  await gotoPage(page, "bottom-nav");
+  await page.addStyleTag({ content: "* { transition: none !important; }" });
+  const current = primary(page).getByRole("button", { name: "People" });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  const themes = await page.evaluate(async () => {
+    const { KIT_THEMES } = await import("/src/lib/stores/theme.svelte.ts");
+    return ["", ...KIT_THEMES.map((theme) => theme.name)];
+  });
+  expect(themes).toEqual(expect.arrayContaining(["terminal", "ember"]));
+
+  const unreadable: Record<string, string> = {};
+  for (const theme of themes) {
+    for (const dark of [false, true]) {
+      await setTheme(page, { dark });
+      await page.evaluate((name) => {
+        if (name) document.documentElement.dataset["kitTheme"] = name;
+        else delete document.documentElement.dataset["kitTheme"];
+      }, theme);
+      const { text, background } = await current.evaluate((el) => {
+        const style = getComputedStyle(el);
+        return { text: style.color, background: style.backgroundColor };
+      });
+      const ratio = colorContrast(text, background);
+      if (ratio < 4.5) {
+        unreadable[`${theme || "default"} ${dark ? "dark" : "light"}`] = ratio.toFixed(2);
+      }
+    }
+  }
+  expect(unreadable).toEqual({});
 });
 
 test.describe("on a phone", () => {

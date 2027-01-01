@@ -23,14 +23,18 @@
   let primaryActive = $state("people");
   let fiveActive = $state("people");
   let selections = $state<Record<string, number>>({});
-  let lastSelected = $state<BottomNavItem | null>(null);
   let note = $state("");
   let pinned = $state(false);
   let saves = $state(0);
+  // No count means nothing was tapped yet, though a tab starts out current.
+  const lastSelected = $derived.by(() => {
+    const item = primaryItems.find((item) => item.id === primaryActive);
+    const count = selections[primaryActive];
+    return item && count ? `${item.label} ${count}` : "none";
+  });
 
   function selectPrimary(id: string): void {
     primaryActive = id;
-    lastSelected = primaryItems.find((item) => item.id === id) ?? null;
     selections[id] = (selections[id] ?? 0) + 1;
   }
 </script>
@@ -57,7 +61,7 @@
         <p class="phone__status">
           Last selected:
           <span data-testid="bottom-nav-last-select">
-            {lastSelected ? `${lastSelected.label} ${selections[lastSelected.id]}` : "none"}
+            {lastSelected}
           </span>
           <br />
           Saves: <span data-testid="bottom-nav-saves">{saves}</span>

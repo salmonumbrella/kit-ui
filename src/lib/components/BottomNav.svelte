@@ -70,7 +70,7 @@
 
   .kit-bottom-nav__tab[aria-current] {
     background: var(--selected-list-bg, var(--bg-surface-hover));
-    color: var(--accent-blue);
+    color: color-mix(in srgb, var(--accent-blue) 72%, var(--text-primary));
   }
 
   /* Only where a pointer hovers: after a tap the style would stick and read as a
