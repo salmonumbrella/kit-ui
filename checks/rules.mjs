@@ -870,6 +870,45 @@ function visibleText(content) {
   return text.replace(/\{(?:[#:/]|@const\s)[^}]*\}/g, "").trim();
 }
 
+/** A one-file input beside an element that handles drops is a hand-rolled
+ * FileDropZone. Tabs and boards have drop handlers but no file input. Left
+ * alone: inputs for several files or a folder, which FileDropZone does not
+ * take, and drop handlers on text fields, the window, and components. */
+export function checkHandRolledFileDropZone(source, filename) {
+  if (!filename.endsWith(".svelte")) return [];
+  const markup = source.replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/g, (block) =>
+    block.replace(/[^\n]/g, " "),
+  );
+  const tagRe = /<([a-z][\w:-]*)(?=[\s/>])/g;
+  const dropTargets = [];
+  let hasFileInput = false;
+  let match;
+  while ((match = tagRe.exec(markup)) !== null) {
+    const name = match[1];
+    const end = tagEnd(markup, match.index + 1);
+    const attrs = parseAttrs(markup.slice(tagRe.lastIndex, end - 1));
+    tagRe.lastIndex = end;
+    if (name === "input") {
+      hasFileInput ||=
+        literal(attrs.get("type")) === "file" &&
+        !attrs.has("multiple") &&
+        !attrs.has("webkitdirectory");
+    } else if (
+      !/^(textarea|svelte:(window|document|body))$/.test(name) &&
+      !attrs.has("contenteditable") &&
+      [...attrs.keys()].some((attr) => /^(ondrop|on:drop)(\||$)/.test(attr))
+    ) {
+      dropTargets.push(match.index);
+    }
+  }
+  if (!hasFileInput) return [];
+  return dropTargets.map((index) => ({
+    rule: "hand-rolled-file-drop-zone",
+    line: lineOfIndex(source, index),
+    message: "file input with its own drop target — use FileDropZone from @kenn-io/kit-ui",
+  }));
+}
+
 /** Every table with a header must sort. A labeled TableHeaderCell needs
  * `sort={…} column="…"` (TableSort) or `sortable`; a raw `<th>` with visible
  * text cannot sort at all. The one exception is a `<Table unsorted>` (or
@@ -2544,6 +2583,7 @@ export const ALL_RULES = {
   "hand-rolled-status-dot": checkHandRolledStatusDot,
   "hand-rolled-avatar": checkHandRolledAvatar,
   "hand-rolled-folder-browser": checkHandRolledFolderBrowser,
+  "hand-rolled-file-drop-zone": checkHandRolledFileDropZone,
   "hand-rolled-checkbox": checkHandRolledCheckbox,
   "hand-rolled-radio": checkHandRolledRadio,
   "hand-rolled-toggle": checkHandRolledToggle,

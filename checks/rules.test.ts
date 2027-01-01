@@ -951,6 +951,38 @@ describe("hand-rolled components", () => {
     expect(checkSource(source, "A.svelte", ["hand-rolled-folder-browser"])).toHaveLength(0);
   });
 
+  test("file drop zone: a file input with its own drop target", () => {
+    const bad = svelte(
+      ``,
+      `<div role="button" tabindex="0" ondragover={over} ondrop={(e) => take(e)}>Drop a file</div>
+<input bind:this={input} type="file" accept=".json" class="kit-sr-only" />`,
+    );
+    const findings = checkSource(bad, "A.svelte", ["hand-rolled-file-drop-zone"]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]!.message).toContain("FileDropZone");
+    const legacy = svelte(``, `<label on:drop|preventDefault={drop}><input type="file" /></label>`);
+    expect(checkSource(legacy, "A.svelte", ["hand-rolled-file-drop-zone"])).toHaveLength(1);
+  });
+
+  test("file drop zone: other drop handlers are exempt", () => {
+    const rule = ["hand-rolled-file-drop-zone"];
+    // Tabs and boards have no file input.
+    const board = svelte(``, `<div role="tab" ondrop={dropTab}></div><ul ondrop={dropCard}></ul>`);
+    expect(checkSource(board, "A.svelte", rule)).toHaveLength(0);
+    const composer = svelte(
+      ``,
+      `<textarea ondrop={dropImage}></textarea><div contenteditable ondrop={dropImage}></div>
+<FileList ondrop={dropImage} /><svelte:window ondrop={ignore} /><input type="file" />
+<!-- <div ondrop={old}></div> -->`,
+    );
+    expect(checkSource(composer, "A.svelte", rule)).toHaveLength(0);
+    // FileDropZone takes one file, so it does not replace these.
+    for (const attrs of ["multiple", "webkitdirectory"]) {
+      const upload = svelte(``, `<div ondrop={drop}><input type="file" ${attrs} /></div>`);
+      expect(checkSource(upload, "A.svelte", rule)).toHaveLength(0);
+    }
+  });
+
   test("avatar: avatar class names and selectors", () => {
     const bad = svelte(
       `.avatar { border-radius: 50%; }\n  .user-picker__avatar { width: 16px; }`,
