@@ -1,18 +1,25 @@
 <script module lang="ts">
-  import type { PaletteAvatar, PaletteCommand, PaletteLeaf } from "./command-palette.js";
+  import type {
+    PaletteAvatar,
+    PaletteCommand,
+    PaletteHint,
+    PaletteLeaf,
+    PaletteToken,
+  } from "./command-palette.js";
 
-  export type { PaletteAvatar, PaletteCommand, PaletteLeaf };
+  export type { PaletteAvatar, PaletteCommand, PaletteHint, PaletteLeaf, PaletteToken };
 </script>
 
 <script lang="ts">
   import ChevronsRightIcon from "@lucide/svelte/icons/chevrons-right";
+  import XIcon from "@lucide/svelte/icons/x";
   import { endKeyPress } from "../utils/held-key.js";
   import { foldText, matchesWords } from "../utils/text-match.js";
-  import { tick, untrack } from "svelte";
+  import { tick, untrack, type Snippet } from "svelte";
   import { highlightSegments } from "../utils/highlight.js";
   import { isComposingKey } from "../utils/ime.js";
   import { trapFocus } from "../utils/focus-trap.js";
-  import { backdropCloses } from "../utils/overlay.js";
+  import { backdropCloses, topLayerOver } from "../utils/overlay.js";
   import { overlayScrollbars } from "../utils/overlay-scrollbars.js";
   import { scrollFade } from "../utils/scroll-fade.js";
   import { appShortcuts } from "../utils/shortcuts.js";
@@ -20,6 +27,7 @@
   import { RowBatches } from "./row-batches.svelte.js";
   import { ROW_BATCH, watchListEnd } from "./virtual.js";
   import Avatar from "./Avatar.svelte";
+  import Chip from "./Chip.svelte";
   import IconButton from "./IconButton.svelte";
   import KbdBadge from "./KbdBadge.svelte";
   import SearchInput from "./SearchInput.svelte";
@@ -35,7 +43,8 @@
     /** The live search text (bindable). */
     query?: string;
     /** Rows the app has already ranked. They come before command matches for
-     * a non-empty query, unfiltered and in this order. */
+     * a non-empty query or while there are tokens, unfiltered and in this
+     * order. */
     results?: PaletteCommand[];
     /** The app is still searching. */
     loading?: boolean;
@@ -43,6 +52,26 @@
     searchingLabel?: string;
     /** Footer word after →. */
     actionsLabel?: string;
+    /** Accessible name of a row's actions button. */
+    actionsButtonLabel?: (label: string) => string;
+    /** Filters shown as pills before the search text. */
+    tokens?: PaletteToken[];
+    /** Takes a pill off. Without it the pills cannot be removed. */
+    ontokenremove?: (id: string) => void;
+    /** Accessible name of a pill's remove button. */
+    removeTokenLabel?: (label: string) => string;
+    /** Rendered between the search field and the list. */
+    toolbar?: Snippet;
+    /** Replaces the list while set; the search field is read-only. */
+    view?: Snippet;
+    /** Called by Escape while `view` is set. */
+    onviewclose?: () => void;
+    /** Replaces the default footer hints. */
+    hints?: PaletteHint[];
+    /** Shown beside the palette while Shift is held, for the highlighted row. */
+    peek?: Snippet<[PaletteCommand]>;
+    /** Asked before Escape clears typed text; return false to keep it. */
+    onbeforeclear?: (query: string) => boolean;
     /** Extra commands following all matches for a non-empty query. */
     fallbacks?: (query: string) => PaletteLeaf[];
     /** Ids shown under `recentLabel` while the query is empty. */
@@ -67,6 +96,16 @@
     loading = false,
     searchingLabel = "Searching…",
     actionsLabel = "actions",
+    actionsButtonLabel = (label) => `Actions for ${label}`,
+    tokens = [],
+    ontokenremove,
+    removeTokenLabel = (label) => `Remove ${label}`,
+    toolbar,
+    view,
+    onviewclose,
+    hints,
+    peek,
+    onbeforeclear,
     fallbacks,
     recentIds = [],
     placeholder = "Type a command…",
@@ -78,6 +117,8 @@
     ariaLabel = "Command palette",
     class: className = "",
   }: Props = $props();
+
+  const PEEK_DELAY_MS = 200;
 
   const uid = $props.id();
   let parentId = $state<string>();
@@ -141,8 +182,11 @@
     commands: PaletteCommand[];
   }
 
+  const viewing = $derived(view !== undefined);
+  // Changed filters start the list over, as typing does.
+  const tokenKey = $derived(JSON.stringify(tokens.map((token) => token.id)));
   const hostRows = $derived.by(() => {
-    if (parent || !query.trim()) return [];
+    if (parent || !(query.trim() || tokens.length)) return [];
     const ids = new Set<string>();
     return results.filter((c) => {
       if (ids.has(c.id)) return false;
@@ -158,7 +202,7 @@
     if (!q) {
       if (parent) return [parent.children];
       const rest = tree.filter((c) => !recentIds.includes(c.id));
-      return [[...recent, ...rest]];
+      return [[...recent, ...rest].filter((c) => !hostIds.has(c.id))];
     }
     const matches = matchesWords(query);
     const prefix: PaletteCommand[] = [];
@@ -233,6 +277,7 @@
     return () => {
       parentId = undefined;
       opened = undefined;
+      stopPeek();
       pop();
     };
   });
@@ -241,7 +286,7 @@
   // the palette is open cannot slide another one under the highlight. Opening,
   // typing, and entering or leaving a child list start over.
   let markedId = $derived.by((): string | undefined => {
-    void [open, query, parentId, opened];
+    void [open, query, parentId, opened, tokenKey];
     return undefined;
   });
   // Without one, skip disabled leading results so Enter has a runnable target.
@@ -253,7 +298,7 @@
   // A long list renders its first commands, and more as they are scrolled or
   // moved to. Each opening, query, and child list starts over.
   const batches = new RowBatches(
-    () => [open, query, parentId, opened],
+    () => [open, query, parentId, opened, tokenKey],
     () => highlighted,
   );
   const renderedGroups = $derived.by(() => {
@@ -316,6 +361,32 @@
     enterList(typed, row.id);
   }
 
+  // Svelte leaves an autofocus in new content alone while the search field has
+  // the focus. The view's controls leave with it, so the field takes it back.
+  function focusView(node: HTMLDivElement): () => void {
+    node.querySelector<HTMLElement>("[autofocus]:not(:disabled)")?.focus();
+    return () => {
+      if (!open) return;
+      inputEl?.focus();
+      void revealHighlight();
+    };
+  }
+
+  let peeking = $state(false);
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  const peeked = $derived(peek && peeking && !viewing ? flat[highlighted] : undefined);
+
+  function stopPeek(): void {
+    clearTimeout(peekTimer);
+    peeking = false;
+  }
+
+  function removeToken(id: string): void {
+    ontokenremove?.(id);
+    // The pill's button leaves with the pill.
+    inputEl?.focus();
+  }
+
   function close(): void {
     open = false;
   }
@@ -344,6 +415,46 @@
     await revealHighlight();
   }
 
+  // Sees every key before a control can stop it.
+  function handleKeydownCapture(event: KeyboardEvent): void {
+    // Any other key ends the peek, so that Shift with an arrow selects text.
+    if (event.key !== "Shift" || isComposingKey(event)) stopPeek();
+    else if (
+      peek &&
+      event.target === inputEl &&
+      !(event.repeat || event.ctrlKey || event.metaKey || event.altKey)
+    ) {
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(() => (peeking = true), PEEK_DELAY_MS);
+    }
+    // Ahead of SearchInput clearing its own text, so that every Escape asks.
+    if (event.key === "Escape" && event.target === inputEl && !isComposingKey(event)) {
+      stepBack(event);
+    }
+  }
+
+  // Escape steps back one layer.
+  function stepBack(event: KeyboardEvent): void {
+    event.stopPropagation();
+    // A control in the view or toolbar used the key, such as a list closing its
+    // suggestions.
+    if (event.defaultPrevented) return;
+    // Also keeps the browser from emptying the search field by itself.
+    event.preventDefault();
+    if (event.repeat) return;
+    // A dropdown open inside the palette is the layer on top.
+    const dropdown = paletteEl && topLayerOver(paletteEl);
+    if (dropdown) dropdown.onEscape();
+    else if (viewing) onviewclose?.();
+    else if (parent && !query) leaveList();
+    else if (query) {
+      if (onbeforeclear?.(query) !== false) query = "";
+      inputEl?.focus();
+    } else if (tokens.length && ontokenremove) {
+      for (const { id } of [...tokens].reverse()) ontokenremove(id);
+    } else close();
+  }
+
   function handleKeydown(event: KeyboardEvent): void {
     // Keys an input method composes with in the search field are its own.
     // Escape still stops here so it cannot reach the page behind.
@@ -351,6 +462,12 @@
       if (event.key === "Escape") event.stopPropagation();
       return;
     }
+    if (event.key === "Escape") {
+      stepBack(event);
+      return;
+    }
+    // A view hides the rows, and keys in the toolbar belong to its controls.
+    if (viewing || (event.target as Element).closest(".kit-command-palette__toolbar")) return;
     const modified = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
     if (event.key === "ArrowRight" && !modified && !event.repeat && caretAtEnd(event.target)) {
       const row = flat[highlighted];
@@ -375,17 +492,10 @@
       event.preventDefault();
       // A held Backspace that emptied an action filter stays in the actions.
       if (!opened || !event.repeat) leaveList();
-    } else if (event.key === "Escape") {
-      // SearchInput already consumed Escape-with-content (clear); an
-      // Escape off the input clears, then leaves a child list or closes.
-      event.stopPropagation();
-      // Or the browser's own Escape empties the text that leaving a list restores.
+    } else if (event.key === "Backspace" && !query && tokens.length) {
       event.preventDefault();
-      if (query) {
-        query = "";
-        inputEl?.focus();
-      } else if (parent) leaveList();
-      else close();
+      // A held Backspace that emptied the field leaves the filters alone.
+      if (!event.repeat) ontokenremove?.(tokens.at(-1)!.id);
     } else if (actionsRow) {
       runLetter(event, actionsRow.actions ?? []);
     }
@@ -411,10 +521,16 @@
     node.tabIndex = -1;
   }
 
-  // A press beside the search field, such as on a heading or the footer,
-  // leaves the cursor in the field.
+  // The parts of the host's snippets whose presses are their own.
+  const OWN_PRESSES =
+    ".kit-command-palette__view, " +
+    ".kit-command-palette__toolbar :is(input, textarea, select, [contenteditable])";
+
+  // A press beside the search field, such as on a heading, a button or the
+  // footer, leaves the cursor in the field.
   function keepFocus(event: MouseEvent): void {
-    if (event.target !== inputEl) event.preventDefault();
+    const target = event.target as Element;
+    if (target !== inputEl && !target.closest(OWN_PRESSES)) event.preventDefault();
   }
 
   let paletteEl = $state<HTMLDivElement>();
@@ -479,22 +595,55 @@
   </button>
 {/snippet}
 
+<svelte:window onblur={stopPeek} />
+
 {#if open}
   <div class="kit-command-palette-overlay" role="presentation" {@attach backdropCloses(close)}>
     <div
       bind:this={paletteEl}
-      class={["kit-command-palette", "kit-popover-card", className]}
+      class={[
+        "kit-command-palette",
+        "kit-popover-card",
+        peeked && "kit-command-palette--peeking",
+        className,
+      ]}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
       tabindex="-1"
+      onkeydowncapture={handleKeydownCapture}
       onkeydown={handleKeydown}
+      onkeyup={(event) => {
+        if (event.key === "Shift") stopPeek();
+      }}
       onmousedown={keepFocus}
       {@attach trapFocus}
     >
       <!-- Focus stays in the field; combobox wiring announces the
            highlighted option to assistive tech as arrows move it. -->
-      <div class="kit-command-palette__search">
+      <div
+        class={[
+          "kit-command-palette__search",
+          tokens.length > 0 && "kit-command-palette__search--tokens",
+        ]}
+      >
+        {#each tokens as token (token.id)}
+          <Chip size="sm" tone="neutral" uppercase={false}>
+            {token.label}
+            {#snippet trailing()}
+              {#if ontokenremove}
+                <IconButton
+                  ariaLabel={removeTokenLabel(token.label)}
+                  size="sm"
+                  class="kit-command-palette__token-remove"
+                  onclick={() => removeToken(token.id)}
+                >
+                  <XIcon size={12} aria-hidden="true" />
+                </IconButton>
+              {/if}
+            {/snippet}
+          </Chip>
+        {/each}
         {#if parent}
           <button
             type="button"
@@ -512,80 +661,104 @@
           bind:value={query}
           placeholder={parent ? "" : placeholder}
           block
+          readonly={viewing}
           autofocus
           {ariaLabel}
           role="combobox"
-          ariaExpanded={true}
-          ariaControls="{uid}-listbox"
+          ariaExpanded={!viewing}
+          ariaControls={viewing ? undefined : `${uid}-listbox`}
           ariaAutocomplete="list"
           ariaActivedescendant={
-            highlighted >= 0 && highlighted < flat.length
+            !viewing && highlighted >= 0 && highlighted < flat.length
               ? `${uid}-option-${highlighted}`
               : undefined
           }
         />
       </div>
-      <div
-        bind:this={listEl}
-        class="kit-command-palette__list"
-        role="listbox"
-        id="{uid}-listbox"
-        aria-label={parent?.label ?? ariaLabel}
-        aria-busy={loading || undefined}
-        {@attach scrollFade}
-        {@attach overlayScrollbars({ axis: "both", host: paletteEl })}
-      >
-        {#if flat.length === 0}
-          <div class="kit-command-palette__empty">{loading ? searchingLabel : emptyLabel}</div>
-        {/if}
-        {#each renderedGroups as group (group.key)}
-          {#if group.section}
-            <div class="kit-command-palette__section" role="presentation">
-              {group.section}
-            </div>
+      {#if toolbar}
+        <div class="kit-command-palette__toolbar">{@render toolbar()}</div>
+      {/if}
+      {#if view}
+        <div class="kit-command-palette__view" {@attach focusView}>{@render view()}</div>
+      {:else}
+        <div
+          bind:this={listEl}
+          class="kit-command-palette__list"
+          role="listbox"
+          id="{uid}-listbox"
+          aria-label={parent?.label ?? ariaLabel}
+          aria-busy={loading || undefined}
+          {@attach scrollFade}
+          {@attach overlayScrollbars({ axis: "both", host: paletteEl })}
+        >
+          {#if flat.length === 0}
+            <div class="kit-command-palette__empty">{loading ? searchingLabel : emptyLabel}</div>
           {/if}
-          {#each group.commands as command (command.id)}
-            {@const index = flatIndex.get(command) ?? -1}
-            {#if !opened && !command.disabled && command.actions?.length}
-              <div class="kit-command-palette__row" role="presentation">
-                {@render option(command, index)}
-                <IconButton
-                  ariaLabel="Actions for {command.label}"
-                  size="sm"
-                  class="kit-command-palette__actions"
-                  onclick={() => openActions(command)}
-                  {@attach untabbable}
-                >
-                  <ChevronsRightIcon size={14} aria-hidden="true" />
-                </IconButton>
+          {#each renderedGroups as group (group.key)}
+            {#if group.section}
+              <div class="kit-command-palette__section" role="presentation">
+                {group.section}
               </div>
-            {:else}
-              {@render option(command, index)}
             {/if}
+            {#each group.commands as command (command.id)}
+              {@const index = flatIndex.get(command) ?? -1}
+              {#if !opened && !command.disabled && command.actions?.length}
+                <div class="kit-command-palette__row" role="presentation">
+                  {@render option(command, index)}
+                  <IconButton
+                    ariaLabel={actionsButtonLabel(command.label)}
+                    size="sm"
+                    class="kit-command-palette__actions"
+                    onclick={() => openActions(command)}
+                    {@attach untabbable}
+                  >
+                    <ChevronsRightIcon size={14} aria-hidden="true" />
+                  </IconButton>
+                </div>
+              {:else}
+                {@render option(command, index)}
+              {/if}
+            {/each}
           {/each}
-        {/each}
-        {#if batches.drawn < flat.length}
-          <!-- Keyed, so a batch that leaves the end in view asks again. -->
-          {#key batches.drawn}
-            <div
-              role="presentation"
-              {@attach (node) => watchListEnd(node, () => batches.grow())}
-            ></div>
-          {/key}
-        {/if}
-      </div>
+          {#if batches.drawn < flat.length}
+            <!-- Keyed, so a batch that leaves the end in view asks again. -->
+            {#key batches.drawn}
+              <div
+                role="presentation"
+                {@attach (node) => watchListEnd(node, () => batches.grow())}
+              ></div>
+            {/key}
+          {/if}
+        </div>
+      {/if}
       <div class="kit-command-palette__footer" aria-hidden="true">
-        <KbdBadge keys={["↑", "↓"]} />
-        {navigateLabel} ·
-        {#if !opened && flat[highlighted]?.actions?.length}
-          <KbdBadge keys={["→"]} />
-          {actionsLabel} ·
+        {#if hints}
+          {#each hints as hint, i (i)}
+            {#if i > 0}·{/if}
+            <KbdBadge keys={hint.keys} />
+            {hint.label}
+          {/each}
+        {:else}
+          {#if !viewing}
+            <KbdBadge keys={["↑", "↓"]} />
+            {navigateLabel} ·
+            {#if !opened && flat[highlighted]?.actions?.length}
+              <KbdBadge keys={["→"]} />
+              {actionsLabel} ·
+            {/if}
+            <KbdBadge keys={["↵"]} />
+            {runLabel} ·
+          {/if}
+          <KbdBadge keys={["esc"]} />
+          {closeLabel}
         {/if}
-        <KbdBadge keys={["↵"]} />
-        {runLabel} ·
-        <KbdBadge keys={["esc"]} />
-        {closeLabel}
       </div>
+      {#if peek && peeked}
+        <!-- No space inside, so that a snippet with nothing to show leaves the card empty. -->
+        <div class="kit-command-palette__peek kit-popover-card">
+          {@render peek(originals.get(peeked) ?? peeked)}
+        </div>
+      {/if}
     </div>
   </div>
 {/if}
@@ -605,6 +778,7 @@
   }
 
   .kit-command-palette {
+    position: relative;
     display: flex;
     flex-direction: column;
     width: min(560px, calc(100vw - 32px));
@@ -620,6 +794,22 @@
     height: 48px;
     padding: 0 var(--space-3);
     border-bottom: 1px solid var(--border-muted);
+  }
+
+  .kit-command-palette--peeking {
+    overflow: visible;
+  }
+
+  .kit-command-palette__search--tokens {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 48px;
+    padding-block: var(--space-2);
+  }
+
+  .kit-command-palette__search :global(.kit-command-palette__token-remove) {
+    width: 16px;
+    height: 16px;
   }
 
   .kit-command-palette__parent {
@@ -653,8 +843,47 @@
     outline: none;
   }
 
+  /* Beside pills the field takes what is left of their row, or a row of its own.
+   * Both classes, to outrank the full height it has alone, focused or not. */
+  .kit-command-palette__search--tokens :global(.kit-search-input.kit-text-input) {
+    flex-basis: 10rem;
+    height: var(--control-height);
+  }
+
   .kit-command-palette__search :global(.kit-text-input__control:focus-visible) {
     outline: none;
+  }
+
+  .kit-command-palette__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border-muted);
+  }
+
+  .kit-command-palette__view {
+    min-height: 0;
+    overflow: auto;
+    padding: var(--space-3);
+  }
+
+  .kit-command-palette__peek {
+    position: absolute;
+    top: 0;
+    left: calc(100% + var(--space-3));
+    /* The palette is 560px wide and centred. */
+    width: min(280px, calc(50vw - 296px));
+    max-height: 100%;
+    overflow: auto;
+    padding: var(--space-4);
+    font-size: var(--font-size-sm);
+  }
+
+  .kit-command-palette__peek:empty {
+    display: none;
   }
 
   .kit-command-palette__list {
@@ -774,7 +1003,23 @@
     text-align: center;
   }
 
+  @media (max-width: 900px) {
+    .kit-command-palette__peek {
+      top: calc(100% + var(--space-3));
+      right: 0;
+      left: 0;
+      width: auto;
+      /* What the window has left under the palette. */
+      max-height: calc(88vh - min(420px, 70vh) - var(--space-5));
+    }
+  }
+
   @media (pointer: coarse) {
+    .kit-command-palette__search :global(.kit-command-palette__token-remove) {
+      width: 24px;
+      height: 24px;
+    }
+
     .kit-command-palette__row {
       --kit-palette-actions-size: 36px;
     }

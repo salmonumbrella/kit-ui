@@ -121,27 +121,37 @@ reads the search text through `bind:query`:
 
 ### Props
 
-| Prop             | Type                                               | Default                  | Notes                                                                                         |
-| ---------------- | -------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
-| `open`           | `boolean` (bindable)                               | `false`                  |                                                                                               |
-| `commands`       | `PaletteCommand[]`                                 | required                 | See [Commands](#commands)                                                                     |
-| `onrun`          | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the command                                                         |
-| `initialQuery`   | `string`                                           | `""`                     | Seeds the search on every open                                                                |
-| `query`          | `string` (bindable)                                | `""`                     | The live search text                                                                          |
-| `results`        | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before command matches                                             |
-| `loading`        | `boolean`                                          | `false`                  | The app is still searching                                                                    |
-| `fallbacks`      | `(query: string) => PaletteLeaf[]`                 |                          | Receives the trimmed, non-empty query                                                         |
-| `recentIds`      | `string[]`                                         | `[]`                     | Shown under `recentLabel` while the query is empty (app owns recency). Repeated ids show once |
-| `placeholder`    | `string`                                           | `"Type a command…"`      |                                                                                               |
-| `emptyLabel`     | `string`                                           | `"No matching commands"` |                                                                                               |
-| `searchingLabel` | `string`                                           | `"Searching…"`           | Shown instead of `emptyLabel` while `loading`                                                 |
-| `recentLabel`    | `string`                                           | `"Recent"`               |                                                                                               |
-| `navigateLabel`  | `string`                                           | `"navigate"`             | Footer navigation label                                                                       |
-| `actionsLabel`   | `string`                                           | `"actions"`              | Footer label after →                                                                          |
-| `runLabel`       | `string`                                           | `"run"`                  | Footer run label                                                                              |
-| `closeLabel`     | `string`                                           | `"close"`                | Footer close label                                                                            |
-| `ariaLabel`      | `string`                                           | `"Command palette"`      | Dialog + listbox label                                                                        |
-| `class`          | `string`                                           | `""`                     |                                                                                               |
+| Prop                 | Type                                               | Default                  | Notes                                                                                         |
+| -------------------- | -------------------------------------------------- | ------------------------ | --------------------------------------------------------------------------------------------- |
+| `open`               | `boolean` (bindable)                               | `false`                  |                                                                                               |
+| `commands`           | `PaletteCommand[]`                                 | required                 | See [Commands](#commands)                                                                     |
+| `onrun`              | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the command                                                         |
+| `initialQuery`       | `string`                                           | `""`                     | Seeds the search on every open                                                                |
+| `query`              | `string` (bindable)                                | `""`                     | The live search text                                                                          |
+| `results`            | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before command matches                                             |
+| `loading`            | `boolean`                                          | `false`                  | The app is still searching                                                                    |
+| `tokens`             | `PaletteToken[]`                                   | `[]`                     | `{ id, label }`, pills before the search text                                                 |
+| `ontokenremove`      | `(id: string) => void`                             |                          | Takes a pill off                                                                              |
+| `toolbar`            | `Snippet`                                          |                          | Between the search field and the list                                                         |
+| `view`               | `Snippet`                                          |                          | Replaces the list while set                                                                   |
+| `onviewclose`        | `() => void`                                       |                          | Called by Escape while `view` is set                                                          |
+| `hints`              | `PaletteHint[]`                                    |                          | `{ keys, label }`, replace the footer hints                                                   |
+| `peek`               | `Snippet<[PaletteCommand]>`                        |                          | Shown while Shift is held                                                                     |
+| `onbeforeclear`      | `(query: string) => boolean`                       |                          | Return false to keep the text                                                                 |
+| `fallbacks`          | `(query: string) => PaletteLeaf[]`                 |                          | Receives the trimmed, non-empty query                                                         |
+| `recentIds`          | `string[]`                                         | `[]`                     | Shown under `recentLabel` while the query is empty (app owns recency). Repeated ids show once |
+| `placeholder`        | `string`                                           | `"Type a command…"`      |                                                                                               |
+| `emptyLabel`         | `string`                                           | `"No matching commands"` |                                                                                               |
+| `searchingLabel`     | `string`                                           | `"Searching…"`           | Shown instead of `emptyLabel` while `loading`                                                 |
+| `recentLabel`        | `string`                                           | `"Recent"`               |                                                                                               |
+| `navigateLabel`      | `string`                                           | `"navigate"`             | Footer navigation label                                                                       |
+| `actionsLabel`       | `string`                                           | `"actions"`              | Footer label after →                                                                          |
+| `actionsButtonLabel` | `(label: string) => string`                        | `"Actions for …"`        | Name of a row's actions button                                                                |
+| `removeTokenLabel`   | `(label: string) => string`                        | `"Remove …"`             | Name of a pill's remove button                                                                |
+| `runLabel`           | `string`                                           | `"run"`                  | Footer run label                                                                              |
+| `closeLabel`         | `string`                                           | `"close"`                | Footer close label                                                                            |
+| `ariaLabel`          | `string`                                           | `"Command palette"`      | Dialog + listbox label                                                                        |
+| `class`              | `string`                                           | `""`                     |                                                                                               |
 
 ### Commands
 
@@ -176,7 +186,7 @@ reads the search text through `bind:query`:
   best match and preserve ranking within each section. A section heading repeats
   for separate words only if another section intervenes.
 - `results` are the app's own rows. The palette lists them first while the query
-  is not empty, without filtering or reordering them. A section that comes back
+  is not empty or a pill is on, without filtering or reordering them. A section that comes back
   later in the list gets its heading again. A command or fallback with the same
   `id` as a result is left out, and an `id` repeated in `results` shows once.
   Results have no child lists; give them `actions`.
@@ -218,10 +228,10 @@ reads the search text through `bind:query`:
   enabled** command (disabled leading results are skipped so Enter always
   has a runnable target). When `commands` change while the palette is open, a
   command the user moved to stays highlighted; if it is gone, nothing is
-  highlighted and Enter does nothing. A press anywhere in the palette leaves
-  the cursor in the search field. Escape follows SearchInput semantics: clears
-  the query first, returns to the root from a child list, then closes.
-  Backspace in an empty search returns from a child list to the root and keeps focus in the search field.
+  highlighted and Enter does nothing. A press in the palette leaves the cursor
+  in the search field, except in a `view` and on a field in the `toolbar`.
+  Escape [steps back one layer](#escape). Backspace in an empty search returns
+  from a child list to the root and keeps focus in the search field.
 - Keys an input method uses while it composes a query (Enter, Escape, the
   arrows) neither run nor move the highlight, and the palette stays open.
 - While open it pushes an `appShortcuts` scope, so page-level shortcuts
@@ -236,6 +246,59 @@ reads the search text through `bind:query`:
   palette persists nothing itself, so what's stored and where is a
   consumer privacy decision.
 
+### Pills, toolbar, view and peek
+
+```svelte
+<CommandPalette
+  bind:open
+  bind:query
+  {commands}
+  {results}
+  tokens={tag ? [{ id: "tag", label: `tag: ${tag}` }] : []}
+  ontokenremove={() => (tag = undefined)}
+  view={noteFor ? composer : undefined}
+  onviewclose={() => (noteFor = undefined)}
+  onrun={run}
+>
+  {#snippet toolbar()}<Button label="Filter" onclick={showFilters} />{/snippet}
+  {#snippet peek(row)}{row.description}{/snippet}
+</CommandPalette>
+```
+
+- `tokens` are filters that are on. Each is a pill with a remove button, and
+  Backspace in an empty search removes the last one. A held Backspace stops at
+  the empty field. While a pill is on, `results` are listed even with an empty
+  query, and a changed set of pills moves the highlight back to the first row.
+- `toolbar` controls keep their own keys. Only Escape is the palette's there. A
+  press on one of its buttons leaves the cursor in the search field; a field or
+  select takes it.
+- `view` replaces the list and makes the search field read-only. Its keys and
+  presses are its own, except Escape. Give its first field `autofocus`. When it
+  closes, the search field takes the focus back. Keep what was typed in it, as
+  [Escape](../escape.md) asks; [`Drafts`](../utilities.md#drafts) does that.
+- `hints` replace the footer's key hints.
+- `peek` shows a card for the highlighted row while Shift is held in the search
+  field for 200ms. Releasing Shift, or pressing any other key, hides it. It sits
+  beside the palette, or below it in a window up to 900px wide. A snippet that
+  renders nothing for a row shows no card.
+
+#### Escape
+
+Each press does the first of these that applies. A held key does one.
+
+1. Close a dropdown or other [Escape layer](../utilities.md#overlay-wiring) open
+   inside the palette.
+2. Call `onviewclose`, while `view` is set.
+3. Leave an actions list or child list, once its filter text is empty.
+4. Clear the typed text. `onbeforeclear(query)` is asked first, wherever the
+   focus is, and returning false keeps the text for this press. Use it to ask
+   once before discarding something like a half-typed note.
+5. Remove every pill, last first.
+6. Close.
+
+A control in the `view` or `toolbar` that uses Escape itself must call
+`preventDefault`, and the palette then does nothing.
+
 ### Accessibility pattern
 
 The query field is wired as a **combobox**: `role="combobox"` with
@@ -246,5 +309,5 @@ commands use `aria-disabled` (perceivable, not focusable-skipped) and
 activation is guarded in code. Acceptance (automated coverage tracked
 under the browser test infra work): open announces the dialog and field;
 typing filters and re-announces the active option; ↑/↓ announce; Enter
-runs only enabled commands; Escape clears then closes; all-disabled and
+runs only enabled commands; Escape steps back then closes; all-disabled and
 empty result sets leave Enter inert.

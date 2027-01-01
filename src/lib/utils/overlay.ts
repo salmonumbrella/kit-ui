@@ -109,7 +109,7 @@ const layers: Layer[] = [];
 
 /** The newest layer, if it is open over this backdrop: opened after the
  * backdrop's own layer, or inside it. */
-function topLayerOver(backdrop: HTMLElement): Layer | undefined {
+export function topLayerOver(backdrop: HTMLElement): Layer | undefined {
   const top = layers.at(-1);
   if (!top || top.element === backdrop) return undefined;
   const above = layers.some((layer) => layer.element === backdrop);

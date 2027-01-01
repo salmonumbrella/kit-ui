@@ -5,6 +5,7 @@
   import Layers from "@lucide/svelte/icons/layers";
   import {
     appShortcuts,
+    Button,
     Checkbox,
     CommandPalette,
     formatShortcutKeys,
@@ -13,6 +14,7 @@
     showFlash,
     type PaletteCommand,
     type PaletteLeaf,
+    type PaletteToken,
   } from "../../lib/index.js";
   import DemoSection from "../DemoSection.svelte";
 
@@ -72,19 +74,25 @@
 
   let peopleOpen = $state(false);
   let peopleQuery = $state("");
+  let peopleTokens = $state<PaletteToken[]>([]);
+  let noteFor = $state<string>();
+  // Kept when the note is closed, as Escape never loses typed text.
+  let note = $state("");
+  const company = { id: "company", label: "company: Example Labs" };
   const people = [
     { id: "person:1", name: "Ada Rivers", note: "Example Labs · last contact 3 days ago" },
     { id: "person:2", name: "Avi Stone", note: "Northwind Example · last contact in May" },
     { id: "person:3", name: "Noor Vale", note: "Example Labs · no contact yet" },
   ];
   const actions = (id: string): PaletteLeaf[] => [
-    { id: `${id}:note`, label: "Log note", combo: "n" },
+    { id: `${id}:note`, label: "Log note", combo: "n", keepOpen: true },
     { id: `${id}:track`, label: "Track", combo: "t" },
   ];
   // A real app asks its server here, and ranks the answer itself.
   const matches = $derived(
     people
       .filter((person) => person.name.toLowerCase().includes(peopleQuery.trim().toLowerCase()))
+      .filter((person) => peopleTokens.length === 0 || person.note.startsWith("Example Labs"))
       .map((person): PaletteCommand => ({
         id: person.id,
         label: person.name,
@@ -94,6 +102,18 @@
         actions: actions(person.id),
       })),
   );
+
+  function runPerson(command: PaletteCommand): void {
+    const person = people.find((p) => command.id === `${p.id}:note`);
+    if (person) noteFor = person.name;
+    else showFlash(`Ran: ${command.id}`);
+  }
+
+  function saveNote(): void {
+    showFlash(`Saved a note about ${noteFor}`);
+    note = "";
+    noteFor = undefined;
+  }
 
   function openPalette(seed = ""): void {
     initialQuery = seed;
@@ -193,9 +213,17 @@ appShortcuts.register("mod+k", () => openPalette());
   />
 </DemoSection>
 
+{#snippet composer()}
+  <div class="composer">
+    <!-- svelte-ignore a11y_autofocus -->
+    <textarea aria-label="Note about {noteFor}" rows="4" autofocus bind:value={note}></textarea>
+    <Button label="Save" tone="info" disabled={!note.trim()} onclick={saveNote} />
+  </div>
+{/snippet}
+
 <DemoSection
   title="People results and row actions"
-  description="Rows the app ranked itself come before commands, with a second line and an avatar. Type a name, then press → at the end of the text (or the row's » button) to list what you can do with that person; N or T runs it."
+  description="Rows the app ranked itself come before commands, with a second line and an avatar. Type a name, then press → at the end of the text (or the row's » button) to list what you can do with that person; N or T runs it. The toolbar button adds a filter pill, Log note replaces the list with a view, and holding Shift peeks at the highlighted row."
   code={`<CommandPalette
   bind:open
   bind:query
@@ -208,20 +236,47 @@ appShortcuts.register("mod+k", () => openPalette());
     actions: [{ id: \`\${person.id}:note\`, label: "Log note", combo: "n" }],
   }))}
   {loading}
+  tokens={company ? [company] : []}
+  ontokenremove={() => (company = undefined)}
+  view={noteFor ? composer : undefined}
+  onviewclose={() => (noteFor = undefined)}
   onrun={run}
-/>`}
+>
+  {#snippet toolbar()}<Button label="Only Example Labs" onclick={filter} />{/snippet}
+  {#snippet peek(row)}{row.description}{/snippet}
+</CommandPalette>`}
 >
   <button class="open-btn kit-control-states" type="button" onclick={() => (peopleOpen = true)}>
     Find people
   </button>
   <CommandPalette
-    bind:open={peopleOpen}
+    bind:open={
+      () => peopleOpen,
+      (next) => {
+        peopleOpen = next;
+        if (!next) noteFor = undefined;
+      }
+    }
     bind:query={peopleQuery}
     commands={[{ id: "goto-people", label: "Go to People", section: "Navigate" }]}
     results={matches}
     placeholder="Search people…"
-    onrun={(command) => showFlash(`Ran: ${command.id}`)}
-  />
+    tokens={peopleTokens}
+    ontokenremove={(id) => (peopleTokens = peopleTokens.filter((token) => token.id !== id))}
+    view={noteFor ? composer : undefined}
+    onviewclose={() => (noteFor = undefined)}
+    onrun={runPerson}
+  >
+    {#snippet toolbar()}
+      <Button label="Only Example Labs" size="sm" onclick={() => (peopleTokens = [company])} />
+    {/snippet}
+    {#snippet peek(row)}
+      {#if row.avatar}
+        <strong>{row.label}</strong>
+        <div>{row.description}</div>
+      {/if}
+    {/snippet}
+  </CommandPalette>
 </DemoSection>
 
 <style>
@@ -249,6 +304,24 @@ appShortcuts.register("mod+k", () => openPalette());
 
   .open-btn:hover {
     background: var(--bg-surface-hover);
+  }
+
+  .composer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: var(--space-3);
+  }
+
+  .composer textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
   }
 
   .readout {

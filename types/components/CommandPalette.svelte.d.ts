@@ -1,5 +1,6 @@
-import type { PaletteAvatar, PaletteCommand, PaletteLeaf } from "./command-palette.js";
-export type { PaletteAvatar, PaletteCommand, PaletteLeaf };
+import type { PaletteAvatar, PaletteCommand, PaletteHint, PaletteLeaf, PaletteToken } from "./command-palette.js";
+export type { PaletteAvatar, PaletteCommand, PaletteHint, PaletteLeaf, PaletteToken };
+import { type Snippet } from "svelte";
 interface Props {
     /** Whether the palette is showing (bindable). */
     open?: boolean;
@@ -11,7 +12,8 @@ interface Props {
     /** The live search text (bindable). */
     query?: string;
     /** Rows the app has already ranked. They come before command matches for
-     * a non-empty query, unfiltered and in this order. */
+     * a non-empty query or while there are tokens, unfiltered and in this
+     * order. */
     results?: PaletteCommand[];
     /** The app is still searching. */
     loading?: boolean;
@@ -19,6 +21,26 @@ interface Props {
     searchingLabel?: string;
     /** Footer word after →. */
     actionsLabel?: string;
+    /** Accessible name of a row's actions button. */
+    actionsButtonLabel?: (label: string) => string;
+    /** Filters shown as pills before the search text. */
+    tokens?: PaletteToken[];
+    /** Takes a pill off. Without it the pills cannot be removed. */
+    ontokenremove?: (id: string) => void;
+    /** Accessible name of a pill's remove button. */
+    removeTokenLabel?: (label: string) => string;
+    /** Rendered between the search field and the list. */
+    toolbar?: Snippet;
+    /** Replaces the list while set; the search field is read-only. */
+    view?: Snippet;
+    /** Called by Escape while `view` is set. */
+    onviewclose?: () => void;
+    /** Replaces the default footer hints. */
+    hints?: PaletteHint[];
+    /** Shown beside the palette while Shift is held, for the highlighted row. */
+    peek?: Snippet<[PaletteCommand]>;
+    /** Asked before Escape clears typed text; return false to keep it. */
+    onbeforeclear?: (query: string) => boolean;
     /** Extra commands following all matches for a non-empty query. */
     fallbacks?: (query: string) => PaletteLeaf[];
     /** Ids shown under `recentLabel` while the query is empty. */

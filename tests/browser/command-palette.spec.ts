@@ -969,3 +969,322 @@ test.describe("touch row actions", () => {
       .toBe("person:1:track;");
   });
 });
+
+type SnippetProps = Parameters<
+  (typeof import("./fixtures/mount-command-palette.svelte.js"))["mountCommandPaletteSnippets"]
+>[0];
+
+/** A recording palette with a toolbar, a peek, and a view when `showView`. */
+async function mountSnippets(page: Page, props: Partial<SnippetProps>) {
+  await gotoPage(page, "command-palette");
+  return page.evaluateHandle(async (props) => {
+    const { mountCommandPaletteSnippets } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const fixture = mountCommandPaletteSnippets({
+      open: true,
+      commands: [],
+      onrun: (command) => {
+        fixture.host.dataset["ran"] = `${fixture.host.dataset["ran"] ?? ""}${command.id};`;
+      },
+      onviewclose: () => {
+        fixture.host.dataset["viewClosed"] = "true";
+      },
+      ...props,
+    });
+    return fixture;
+  }, props);
+}
+
+const TOKENS = [
+  { id: "tag:investor", label: "tag: investor" },
+  { id: "company:example", label: "company: Example" },
+];
+
+/** A recording palette whose pills come off when it asks, as in an app. */
+async function mountPills(page: Page, props: Partial<MountProps> = {}) {
+  const fixture = await mountRecording(page, { tokens: TOKENS, ...props });
+  await fixture.evaluate((fixture) =>
+    fixture.update({
+      ontokenremove: (id) => {
+        fixture.host.dataset["removed"] = `${fixture.host.dataset["removed"] ?? ""}${id};`;
+        fixture.mutate((props) => {
+          props.tokens = props.tokens?.filter((token) => token.id !== id);
+        });
+      },
+    }),
+  );
+  return fixture;
+}
+
+test("a pill's button removes it and leaves the cursor in the search field", async ({ page }) => {
+  await mountPills(page);
+  const remove = page.getByRole("button", { name: "Remove company: Example" });
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(remove).toHaveCount(0);
+  await expect(palette(page)).toBeFocused();
+  await page.getByRole("button", { name: "Remove tag: investor" }).click();
+  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(0);
+  await expect(palette(page)).toBeFocused();
+});
+
+test("the field beside pills keeps its height as the focus moves", async ({ page }) => {
+  await mountPills(page);
+  const field = page.locator(".kit-command-palette__search .kit-search-input");
+  const height = async () => (await field.boundingBox())!.height;
+  await expect(palette(page)).toBeFocused();
+  const focused = await height();
+  await page.getByRole("button", { name: "Remove tag: investor" }).focus();
+  expect(await height()).toBe(focused);
+});
+
+test("Backspace in an empty search removes the last pill, once per press", async ({ page }) => {
+  const fixture = await mountPills(page, { initialQuery: "a" });
+  const input = palette(page);
+  await page.keyboard.down("Backspace"); // deletes the text
+  await page.keyboard.down("Backspace"); // the same press, still held
+  await page.keyboard.up("Backspace");
+  await expect(input).toHaveValue("");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBeUndefined();
+  await input.press("Backspace");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBe("company:example;");
+});
+
+test("pills alone list the app's rows, and a changed set starts over", async ({ page }) => {
+  const results = [
+    { id: "person:1", label: "Ada Rivers" },
+    { id: "person:2", label: "Avi Stone" },
+  ];
+  const fixture = await mountPills(page, { results, commands: [{ id: "x", label: "Settings" }] });
+  await expect(page.getByRole("option")).toHaveText(["Ada Rivers", "Avi Stone", "Settings"]);
+  await page.keyboard.press("ArrowDown");
+  await fixture.evaluate(
+    ({ update }, [, avi]) => update({ results: [{ id: "person:3", label: "Bea Lane" }, avi!] }),
+    results,
+  );
+  await page.keyboard.press("Backspace");
+  await expect(page.getByRole("option", { selected: true })).toHaveText("Bea Lane");
+});
+
+test("Escape clears the text, then the pills from last to first, then closes", async ({ page }) => {
+  const fixture = await mountPills(page, { initialQuery: "ada" });
+  const input = palette(page);
+  await page.keyboard.down("Escape"); // clears the text
+  await page.keyboard.down("Escape"); // held: no further
+  await page.keyboard.up("Escape");
+  await expect(input).toHaveValue("");
+  await expect(page.locator(".kit-command-palette__search .kit-chip")).toHaveCount(2);
+  await input.press("Escape");
+  expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBe(
+    "company:example;tag:investor;",
+  );
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await input.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+for (const from of ["the search field", "Clear search", "the toolbar", "an actions list"]) {
+  test(`onbeforeclear keeps the text on an Escape from ${from}`, async ({ page }) => {
+    const fixture = await mountSnippets(page, { commands: [ADA] });
+    await fixture.evaluate((fixture) =>
+      fixture.update({
+        onbeforeclear: (query) => {
+          const asked = fixture.host.dataset["asked"];
+          fixture.host.dataset["asked"] = query;
+          return asked !== undefined;
+        },
+      }),
+    );
+    const input = palette(page);
+    if (from === "an actions list") await input.press("ArrowRight");
+    await input.fill("Log");
+    const control =
+      from === "Clear search"
+        ? page.getByRole("button", { name: "Clear search" })
+        : from === "the toolbar"
+          ? page.getByRole("textbox", { name: "Since" })
+          : input;
+    await control.press("Escape");
+    await expect(input).toHaveValue("Log");
+    await expect(input).toBeFocused();
+    expect(await fixture.evaluate(({ host }) => host.dataset["asked"])).toBe("Log");
+    await input.press("Escape");
+    await expect(input).toHaveValue("");
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+}
+
+test("a view replaces the list until Escape closes it, and only it", async ({ page }) => {
+  const fixture = await mountSnippets(page, {
+    commands: [ADA],
+    initialQuery: "ada",
+    showView: true,
+  });
+  const input = palette(page);
+  const note = page.getByRole("textbox", { name: "Note" });
+  await expect(note).toBeVisible();
+  await expect(page.getByRole("listbox", { name: "Command palette" })).toHaveCount(0);
+  await expect(input).toHaveAttribute("readonly");
+  await expect(input).toHaveAttribute("aria-expanded", "false");
+  // The hidden rows cannot be run.
+  await input.press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  await note.press("Escape");
+  await expect(note).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue("ada");
+  await expect(page.getByRole("option", { name: "Ada Rivers" })).toBeVisible();
+  expect(await fixture.evaluate(({ host }) => host.dataset["viewClosed"])).toBe("true");
+});
+
+test("a view opened from the palette takes the focus for its autofocus field", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await expect(palette(page)).toBeFocused();
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
+});
+
+test("closing a palette that shows a view returns the focus to its trigger", async ({ page }) => {
+  await gotoPage(page, "command-palette");
+  const trigger = page.getByRole("button", { name: "Search theme" });
+  await trigger.focus();
+  const fixture = await page.evaluateHandle(async () => {
+    const { mountCommandPaletteSnippets } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    return mountCommandPaletteSnippets({ open: true, commands: [], onrun: () => {} });
+  });
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  await expect(page.getByRole("textbox", { name: "Note" })).toBeFocused();
+  await fixture.evaluate(({ update }) => update({ open: false }));
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("keys and presses in a view belong to its controls", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await palette(page).press("ArrowRight"); // an actions list, with letters
+  await fixture.evaluate(({ update }) => update({ showView: true }));
+  const note = page.getByRole("textbox", { name: "Note" });
+  await note.click();
+  await expect(note).toBeFocused();
+  for (const key of ["n", "t", "x", "Backspace", "Enter", "t", "ArrowUp", "ArrowRight", "n"]) {
+    await page.keyboard.press(key);
+  }
+  // The arrows moved the caret to the first line, where the last letter went.
+  await expect(note).toHaveValue("ntn\nt");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  // A press on the view's own text does not take the cursor from the note.
+  await page.getByRole("heading", { name: "New note" }).dblclick({ position: { x: 8, y: 8 } });
+  expect(await page.evaluate(() => getSelection()!.toString())).toContain("New");
+});
+
+test("Escape a view control used leaves the view open", async ({ page }) => {
+  await mountSnippets(page, { showView: true });
+  const note = page.getByRole("textbox", { name: "Note" });
+  await note.fill("@");
+  await note.press("Escape");
+  await expect(note).toHaveValue("@closed");
+  await note.press("Escape");
+  await expect(note).toHaveCount(0);
+});
+
+test("keys and presses in the toolbar belong to its controls", async ({ page }) => {
+  const fixture = await mountSnippets(page, {
+    commands: [ADA, { id: "other", label: "Other" }],
+    tokens: TOKENS,
+  });
+  const input = palette(page);
+  await page.getByRole("button", { name: "Search mode" }).click();
+  await expect(input).toBeFocused();
+  const since = page.getByRole("textbox", { name: "Since" });
+  await since.click();
+  await page.keyboard.type("may");
+  for (const key of ["ArrowDown", "Enter", "Home", "ArrowRight", "Backspace"]) {
+    await page.keyboard.press(key);
+  }
+  await expect(since).toHaveValue("ay");
+  await expect(page.getByRole("option", { selected: true })).toContainText("Ada Rivers");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+test("Escape closes a dropdown in the palette before anything else", async ({ page }) => {
+  await mountSnippets(page, { initialQuery: "ada" });
+  await page.getByRole("combobox", { name: /^Sort/ }).click();
+  const option = page.getByRole("option", { name: "Date" });
+  await expect(option).toBeVisible();
+  await palette(page).press("Escape");
+  await expect(option).toHaveCount(0);
+  await expect(palette(page)).toHaveValue("ada");
+});
+
+test("hints replace the footer", async ({ page }) => {
+  await mountRecording(page, { commands: [ADA], hints: [{ keys: ["⇧"], label: "hold to peek" }] });
+  const footer = page.locator(".kit-command-palette__footer");
+  await expect(footer).toContainText("hold to peek");
+  await expect(footer).not.toContainText("navigate");
+  await expect(footer).not.toContainText("close");
+});
+
+test("Shift held for a moment peeks at the highlighted row", async ({ page }) => {
+  await mountSnippets(page, {
+    commands: [
+      { id: "ada", label: "Ada Rivers" },
+      { id: "avi", label: "Avi Stone" },
+      { id: "nobody", label: "Nobody" },
+    ],
+  });
+  const card = page.locator(".kit-command-palette__peek");
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveText("Peek: Ada Rivers");
+  const dialog = (await page.getByRole("dialog").boundingBox())!;
+  const beside = (await card.boundingBox())!;
+  expect(beside.x).toBeGreaterThanOrEqual(dialog.x + dialog.width);
+  expect(beside.x + beside.width).toBeLessThanOrEqual(1280);
+  await page.keyboard.up("Shift");
+  await expect(card).toHaveCount(0);
+
+  // Any other key ends it, as when Shift and an arrow select text.
+  await page.keyboard.down("Shift");
+  await expect(card).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(card).toHaveCount(0);
+  await page.keyboard.up("Shift");
+
+  // A row with nothing to show leaves no empty card.
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveCount(1);
+  await expect(card).toBeHidden();
+  await page.keyboard.up("Shift");
+
+  await page.setViewportSize({ width: 700, height: 800 });
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.down("Shift");
+  await expect(card).toHaveText("Peek: Ada Rivers");
+  const narrow = (await page.getByRole("dialog").boundingBox())!;
+  expect((await card.boundingBox())!.y).toBeGreaterThanOrEqual(narrow.y + narrow.height);
+  await page.keyboard.up("Shift");
+});
+
+test("keys an input method composes with do not run, move, peek or step back", async ({ page }) => {
+  const fixture = await mountSnippets(page, {
+    initialQuery: "a",
+    commands: [ADA, { id: "avi", label: "Avi Stone" }],
+    tokens: TOKENS,
+  });
+  const input = palette(page);
+  await expect(input).toHaveValue("a");
+  await input.evaluate((el) => {
+    for (const key of ["Escape", "ArrowDown", "ArrowRight", "Enter", "Backspace", "Shift"]) {
+      el.dispatchEvent(new KeyboardEvent("keydown", { key, isComposing: true, bubbles: true }));
+    }
+  });
+  // Longer than the peek waits.
+  await page.waitForTimeout(400);
+  await expect(input).toHaveValue("a");
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await expect(page.getByRole("option", { selected: true })).toContainText("Ada Rivers");
+  await expect(page.locator(".kit-command-palette__peek")).toHaveCount(0);
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});

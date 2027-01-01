@@ -30,3 +30,13 @@ export interface PaletteCommand {
     keepOpen?: boolean;
 }
 export type PaletteLeaf = Omit<PaletteCommand, "children">;
+/** A filter shown as a removable pill before the search text. */
+export interface PaletteToken {
+    id: string;
+    label: string;
+}
+/** One key hint in the footer. */
+export interface PaletteHint {
+    keys: string[];
+    label: string;
+}
