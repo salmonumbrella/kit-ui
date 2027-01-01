@@ -297,6 +297,9 @@ built-in trigger does. The popover is at least 240px wide, or
 `--typeahead-control-font-size` (var(--font-size-xs)),
 `--typeahead-icon-width` (16px, reserved whenever `icon` is supplied, including empty slots).
 
+`--typeahead-control-font-size` takes a length or percentage, not a keyword such
+as `larger`.
+
 ## Positioning
 
 The option list is `position: fixed` via `floatingPopoverStyle` (shared

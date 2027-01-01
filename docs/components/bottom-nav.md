@@ -3,6 +3,9 @@
 Tab bar for the bottom of a phone layout. Each tab is an icon over a short
 label, and all tabs have the same width.
 
+On a 320px phone, up to six tabs keep 44px wide touch targets; more tabs are
+narrower.
+
 ```svelte
 <script lang="ts">
   import { BottomNav, type BottomNavItem } from "@kenn-io/kit-ui";
