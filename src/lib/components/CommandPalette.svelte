@@ -42,9 +42,8 @@
     initialQuery?: string;
     /** The live search text (bindable). */
     query?: string;
-    /** Rows the app has already ranked. They come before command matches for
-     * a non-empty query or while there are tokens, unfiltered and in this
-     * order. */
+    /** Rows the app has already ranked. They come before Recent and commands
+     * whatever the query, unfiltered and in this order. */
     results?: PaletteCommand[];
     /** The app is still searching. */
     loading?: boolean;
@@ -64,10 +63,12 @@
     toolbar?: Snippet;
     /** Replaces the list while set; the search field is read-only. */
     view?: Snippet;
-    /** Called by Escape while `view` is set. */
+    /** Called by Escape while `view` is set. Without it Escape goes on to the
+     * next layer. */
     onviewclose?: () => void;
-    /** Replaces the default footer hints. */
-    hints?: PaletteHint[];
+    /** Replaces the default footer hints. Called with the highlighted row, your
+     * own object (in an actions list, the action), or with none. */
+    hints?: (row?: PaletteCommand) => PaletteHint[];
     /** Shown beside the palette while Shift is held, for the highlighted row. */
     peek?: Snippet<[PaletteCommand]>;
     /** Asked before Escape clears typed text; return false to keep it. */
@@ -164,11 +165,14 @@
     if (!opened) return undefined;
     const { row, fromResults } = opened;
     const rows = fromResults ? results : allCommands;
-    return rows.find((c) => c.id === row.id && c.actions?.length) ?? row;
+    return rows.find((c) => c.id === row.id) ?? row;
   });
   // The list inside a row: its actions, or a command's children.
   const parent = $derived.by((): { label: string; children: PaletteCommand[] } | undefined => {
-    if (actionsRow) return { label: actionsRow.label, children: actionsRow.actions ?? [] };
+    if (actionsRow) {
+      const { label, disabled, actions } = actionsRow;
+      return { label, children: (!disabled && actions) || [] };
+    }
     const command = tree.find((c) => c.id === parentId);
     return command?.children && { label: command.label, children: command.children };
   });
@@ -186,7 +190,7 @@
   // Changed filters start the list over, as typing does.
   const tokenKey = $derived(JSON.stringify(tokens.map((token) => token.id)));
   const hostRows = $derived.by(() => {
-    if (parent || !(query.trim() || tokens.length)) return [];
+    if (parent) return [];
     const ids = new Set<string>();
     return results.filter((c) => {
       if (ids.has(c.id)) return false;
@@ -290,9 +294,11 @@
     return undefined;
   });
   // Without one, skip disabled leading results so Enter has a runnable target.
-  // −1 when there is none, or when the command the user moved to is gone.
+  // −1 when there is none, or when the command the user moved to is gone or disabled.
   const highlighted = $derived(
-    markedId === undefined ? firstEnabled() : flat.findIndex((c) => c.id === markedId),
+    markedId === undefined
+      ? firstEnabled()
+      : flat.findIndex((c) => c.id === markedId && !c.disabled),
   );
 
   // A long list renders its first commands, and more as they are scrolled or
@@ -372,9 +378,14 @@
     };
   }
 
+  // A view hides the rows, and with them the highlight.
+  const highlightedRow = $derived(viewing ? undefined : flat[highlighted]);
+  // The app's own object, where the list holds a copy.
+  const original = (row: PaletteCommand): PaletteCommand => originals.get(row) ?? row;
+
   let peeking = $state(false);
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
-  const peeked = $derived(peek && peeking && !viewing ? flat[highlighted] : undefined);
+  const peeked = $derived(peek && peeking ? highlightedRow : undefined);
 
   function stopPeek(): void {
     clearTimeout(peekTimer);
@@ -399,9 +410,11 @@
       return;
     }
     const typed = query.trim();
-    const original = originals.get(command) ?? command;
+    const ran = original(command);
     if (!command.keepOpen) close();
-    onrun(original, typed);
+    // Before onrun, which may write the search text or open a view.
+    else if (opened) leaveList();
+    onrun(ran, typed);
   }
 
   async function move(delta: number): Promise<void> {
@@ -445,7 +458,7 @@
     // A dropdown open inside the palette is the layer on top.
     const dropdown = paletteEl && topLayerOver(paletteEl);
     if (dropdown) dropdown.onEscape();
-    else if (viewing) onviewclose?.();
+    else if (viewing && onviewclose) onviewclose();
     else if (parent && !query) leaveList();
     else if (query) {
       if (onbeforeclear?.(query) !== false) query = "";
@@ -466,8 +479,15 @@
       stepBack(event);
       return;
     }
-    // A view hides the rows, and keys in the toolbar belong to its controls.
-    if (viewing || (event.target as Element).closest(".kit-command-palette__toolbar")) return;
+    // A view hides the rows, a dropdown or popover open in the palette covers
+    // them, and keys in the toolbar belong to its controls.
+    if (
+      viewing ||
+      (paletteEl && topLayerOver(paletteEl)) ||
+      (event.target as Element).closest(".kit-command-palette__toolbar")
+    ) {
+      return;
+    }
     const modified = event.metaKey || event.ctrlKey || event.altKey || event.shiftKey;
     if (event.key === "ArrowRight" && !modified && !event.repeat && caretAtEnd(event.target)) {
       const row = flat[highlighted];
@@ -496,8 +516,8 @@
       event.preventDefault();
       // A held Backspace that emptied the field leaves the filters alone.
       if (!event.repeat) ontokenremove?.(tokens.at(-1)!.id);
-    } else if (actionsRow) {
-      runLetter(event, actionsRow.actions ?? []);
+    } else if (opened && parent) {
+      runLetter(event, parent.children);
     }
   }
 
@@ -521,16 +541,14 @@
     node.tabIndex = -1;
   }
 
-  // The parts of the host's snippets whose presses are their own.
-  const OWN_PRESSES =
-    ".kit-command-palette__view, " +
-    ".kit-command-palette__toolbar :is(input, textarea, select, [contenteditable])";
+  // The parts whose presses are their own: the view, and any field, such as one
+  // in the toolbar or in a popover opened from it.
+  const OWN_PRESSES = ".kit-command-palette__view, input, textarea, select, [contenteditable]";
 
   // A press beside the search field, such as on a heading, a button or the
   // footer, leaves the cursor in the field.
   function keepFocus(event: MouseEvent): void {
-    const target = event.target as Element;
-    if (target !== inputEl && !target.closest(OWN_PRESSES)) event.preventDefault();
+    if (!(event.target as Element).closest(OWN_PRESSES)) event.preventDefault();
   }
 
   let paletteEl = $state<HTMLDivElement>();
@@ -733,7 +751,7 @@
       {/if}
       <div class="kit-command-palette__footer" aria-hidden="true">
         {#if hints}
-          {#each hints as hint, i (i)}
+          {#each hints(highlightedRow && original(highlightedRow)) as hint, i (i)}
             {#if i > 0}·{/if}
             <KbdBadge keys={hint.keys} />
             {hint.label}
@@ -756,7 +774,7 @@
       {#if peek && peeked}
         <!-- No space inside, so that a snippet with nothing to show leaves the card empty. -->
         <div class="kit-command-palette__peek kit-popover-card">
-          {@render peek(originals.get(peeked) ?? peeked)}
+          {@render peek(original(peeked))}
         </div>
       {/if}
     </div>
@@ -805,6 +823,11 @@
     height: auto;
     min-height: 48px;
     padding-block: var(--space-2);
+  }
+
+  /* A long pill is cut short rather than push its remove button out. */
+  .kit-command-palette__search :global(.kit-chip) {
+    min-width: 0;
   }
 
   .kit-command-palette__search :global(.kit-command-palette__token-remove) {

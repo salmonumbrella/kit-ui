@@ -128,14 +128,14 @@ reads the search text through `bind:query`:
 | `onrun`              | `(command: PaletteCommand, query: string) => void` | required                 | Palette closes, then runs the command                                                         |
 | `initialQuery`       | `string`                                           | `""`                     | Seeds the search on every open                                                                |
 | `query`              | `string` (bindable)                                | `""`                     | The live search text                                                                          |
-| `results`            | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before command matches                                             |
+| `results`            | `PaletteCommand[]`                                 | `[]`                     | Rows the app ranked, shown before Recent and commands                                         |
 | `loading`            | `boolean`                                          | `false`                  | The app is still searching                                                                    |
 | `tokens`             | `PaletteToken[]`                                   | `[]`                     | `{ id, label }`, pills before the search text                                                 |
 | `ontokenremove`      | `(id: string) => void`                             |                          | Takes a pill off                                                                              |
 | `toolbar`            | `Snippet`                                          |                          | Between the search field and the list                                                         |
 | `view`               | `Snippet`                                          |                          | Replaces the list while set                                                                   |
 | `onviewclose`        | `() => void`                                       |                          | Called by Escape while `view` is set                                                          |
-| `hints`              | `PaletteHint[]`                                    |                          | `{ keys, label }`, replace the footer hints                                                   |
+| `hints`              | `(row?: PaletteCommand) => PaletteHint[]`          |                          | `{ keys, label }`, replace the footer hints                                                   |
 | `peek`               | `Snippet<[PaletteCommand]>`                        |                          | Shown while Shift is held                                                                     |
 | `onbeforeclear`      | `(query: string) => boolean`                       |                          | Return false to keep the text                                                                 |
 | `fallbacks`          | `(query: string) => PaletteLeaf[]`                 |                          | Receives the trimmed, non-empty query                                                         |
@@ -185,8 +185,9 @@ reads the search text through `bind:query`:
   [`foldText`](../utilities.md#text-matching) does. Sections appear in order of their
   best match and preserve ranking within each section. A section heading repeats
   for separate words only if another section intervenes.
-- `results` are the app's own rows. The palette lists them first while the query
-  is not empty or a pill is on, without filtering or reordering them. A section that comes back
+- `results` are the app's own rows. The palette lists them first, ahead of
+  Recent and commands, whatever the query, without filtering or reordering them,
+  so pass none when there is nothing to show. A section that comes back
   later in the list gets its heading again. A command or fallback with the same
   `id` as a result is left out, and an `id` repeated in `results` shows once.
   Results have no child lists; give them `actions`.
@@ -199,10 +200,13 @@ reads the search text through `bind:query`:
   Escape or Backspace in an empty field goes back to the search as it was, with
   the row highlighted. `onrun` receives the action, so give each action an `id`
   that says which row it belongs to. The list follows updates to the row, and
-  keeps the row's actions if an update drops the row, as when the app clears its
-  results because the search is empty.
-- `keepOpen` runs a row or an action and leaves the palette, and the list, as
-  they are.
+  lists nothing once the row is disabled or has no actions. It keeps the row's
+  actions if an update drops the row, as when the app clears its results because
+  the search is empty. A held action letter does nothing more until it is
+  pressed again.
+- `keepOpen` runs a row or an action without closing the palette. An action
+  leaves its list before `onrun`, back to the search as it was with the row
+  highlighted, so a view it opens closes to the results.
 - Running a parent opens its children and keeps the palette open without calling `onrun`.
   Its label stays visible in a truncated chip and becomes the listbox name. The search placeholder is empty while the group is open.
   Clicking or tapping the chip returns to the root; it stays out of the tab order.
@@ -227,9 +231,9 @@ reads the search text through `bind:query`:
   click runs. On every open and after typing, the highlight lands on the **first
   enabled** command (disabled leading results are skipped so Enter always
   has a runnable target). When `commands` change while the palette is open, a
-  command the user moved to stays highlighted; if it is gone, nothing is
-  highlighted and Enter does nothing. A press in the palette leaves the cursor
-  in the search field, except in a `view` and on a field in the `toolbar`.
+  command the user moved to stays highlighted; if it is gone or disabled,
+  nothing is highlighted and Enter does nothing. A press in the palette leaves
+  the cursor in the search field, except in a `view` and on a field.
   Escape [steps back one layer](#escape). Backspace in an empty search returns
   from a child list to the root and keeps focus in the search field.
 - Keys an input method uses while it composes a query (Enter, Escape, the
@@ -267,16 +271,20 @@ reads the search text through `bind:query`:
 
 - `tokens` are filters that are on. Each is a pill with a remove button, and
   Backspace in an empty search removes the last one. A held Backspace stops at
-  the empty field. While a pill is on, `results` are listed even with an empty
-  query, and a changed set of pills moves the highlight back to the first row.
+  the empty field. A changed set of pills moves the highlight back to the first
+  row.
 - `toolbar` controls keep their own keys. Only Escape is the palette's there. A
   press on one of its buttons leaves the cursor in the search field; a field or
-  select takes it.
+  select takes it, also in a popover opened from the toolbar. While a dropdown
+  or popover is open in the palette, the arrows, Enter and Backspace leave the
+  rows alone.
 - `view` replaces the list and makes the search field read-only. Its keys and
   presses are its own, except Escape. Give its first field `autofocus`. When it
   closes, the search field takes the focus back. Keep what was typed in it, as
   [Escape](../escape.md) asks; [`Drafts`](../utilities.md#drafts) does that.
-- `hints` replace the footer's key hints.
+- `hints` replace the footer's key hints. It is called with the highlighted row,
+  your own object (in an actions list, the action), and with none while no row is
+  highlighted or a view is set.
 - `peek` shows a card for the highlighted row while Shift is held in the search
   field for 200ms. Releasing Shift, or pressing any other key, hides it. It sits
   beside the palette, or below it in a window up to 900px wide. A snippet that
@@ -288,7 +296,8 @@ Each press does the first of these that applies. A held key does one.
 
 1. Close a dropdown or other [Escape layer](../utilities.md#overlay-wiring) open
    inside the palette.
-2. Call `onviewclose`, while `view` is set.
+2. Call `onviewclose`, while `view` is set. Without `onviewclose`, go on to the
+   next of these.
 3. Leave an actions list or child list, once its filter text is empty.
 4. Clear the typed text. `onbeforeclear(query)` is asked first, wherever the
    focus is, and returning false keeps the text for this press. Use it to ask

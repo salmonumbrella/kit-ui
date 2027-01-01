@@ -11,9 +11,8 @@ interface Props {
     initialQuery?: string;
     /** The live search text (bindable). */
     query?: string;
-    /** Rows the app has already ranked. They come before command matches for
-     * a non-empty query or while there are tokens, unfiltered and in this
-     * order. */
+    /** Rows the app has already ranked. They come before Recent and commands
+     * whatever the query, unfiltered and in this order. */
     results?: PaletteCommand[];
     /** The app is still searching. */
     loading?: boolean;
@@ -33,10 +32,12 @@ interface Props {
     toolbar?: Snippet;
     /** Replaces the list while set; the search field is read-only. */
     view?: Snippet;
-    /** Called by Escape while `view` is set. */
+    /** Called by Escape while `view` is set. Without it Escape goes on to the
+     * next layer. */
     onviewclose?: () => void;
-    /** Replaces the default footer hints. */
-    hints?: PaletteHint[];
+    /** Replaces the default footer hints. Called with the highlighted row, your
+     * own object (in an actions list, the action), or with none. */
+    hints?: (row?: PaletteCommand) => PaletteHint[];
     /** Shown beside the palette while Shift is held, for the highlighted row. */
     peek?: Snippet<[PaletteCommand]>;
     /** Asked before Escape clears typed text; return false to keep it. */

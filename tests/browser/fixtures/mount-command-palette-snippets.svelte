@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { ComponentProps } from "svelte";
   import CommandPalette from "../../../src/lib/components/CommandPalette.svelte";
+  import Popover from "../../../src/lib/components/Popover.svelte";
   import SelectDropdown from "../../../src/lib/components/SelectDropdown.svelte";
 
   type Props = ComponentProps<typeof CommandPalette> & { showView?: boolean };
@@ -28,6 +29,12 @@
     ]}
     onchange={(value) => (sort = value)}
   />
+  <Popover portal ariaLabel="More filters">
+    {#snippet trigger({ toggle })}
+      <button type="button" onclick={toggle}>More filters</button>
+    {/snippet}
+    <input aria-label="Until" />
+  </Popover>
 {/snippet}
 
 {#snippet composer()}
@@ -56,5 +63,5 @@
   {toolbar}
   {peek}
   view={showView ? composer : undefined}
-  onviewclose={closeView}
+  onviewclose={onviewclose && closeView}
 />

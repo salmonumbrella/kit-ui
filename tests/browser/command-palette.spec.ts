@@ -757,6 +757,7 @@ const ADA = {
 test("host rows come first, unfiltered and in order, each listed once", async ({ page }) => {
   const fixture = await mountRecording(page, {
     initialQuery: "riv",
+    recentIds: ["person:1", "rivers"],
     commands: [
       { id: "person:1", label: "Ada Rivers", section: "Recent" },
       { id: "rivers", label: "Rivers report", section: "Go to" },
@@ -784,6 +785,21 @@ test("host rows come first, unfiltered and in order, each listed once", async ({
     "Go to",
   ]);
   await expect(page.getByRole("option").first().locator("mark")).toHaveText("Riv");
+
+  // With no text and no pill they still lead, ahead of Recent, each id once.
+  await palette(page).fill("");
+  await expect(page.getByRole("option")).toHaveText([
+    "Ada Rivers",
+    "Example Labs",
+    "Nil Match",
+    "Rivers report",
+  ]);
+  await expect(page.locator(".kit-command-palette__section")).toHaveText([
+    "People",
+    "Organizations",
+    "People",
+    "Recent",
+  ]);
 });
 
 test("a row shows a second line, and an avatar in place of its icon", async ({ page }) => {
@@ -833,6 +849,16 @@ test("the highlight stays on a listed row as late results replace each other", a
     }),
   );
   await expect(selected).toHaveText("Avi");
+  await fixture.evaluate(({ update }) =>
+    update({
+      results: [
+        { id: "person:2", label: "Avi", disabled: true },
+        { id: "person:1", label: "Ada" },
+      ],
+    }),
+  );
+  await expect(selected).toHaveCount(0);
+  await expect(palette(page)).not.toHaveAttribute("aria-activedescendant", /./);
   await fixture.evaluate(({ update }) => update({ results: [{ id: "person:1", label: "Ada" }] }));
   await expect(selected).toHaveCount(0);
   await expect(palette(page)).not.toHaveAttribute("aria-activedescendant", /./);
@@ -914,6 +940,20 @@ test("a row's actions follow the app's updates while they are listed", async ({ 
     ADA,
   );
   await expect(page.getByRole("option")).toHaveText(["Stop tracking"]);
+
+  await fixture.evaluate(
+    ({ update }, ada) => update({ commands: [{ ...ada, disabled: true }] }),
+    ADA,
+  );
+  await expect(page.getByRole("option")).toHaveCount(0);
+  await palette(page).press("t");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  await palette(page).fill("");
+
+  await fixture.evaluate(({ update }, ada) => update({ commands: [ada] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(2);
+  await fixture.evaluate(({ update }, ada) => update({ commands: [{ ...ada, actions: [] }] }), ADA);
+  await expect(page.getByRole("option")).toHaveCount(0);
 });
 
 test("a keepOpen row runs without closing the palette", async ({ page }) => {
@@ -926,6 +966,44 @@ test("a keepOpen row runs without closing the palette", async ({ page }) => {
     .poll(() => fixture.evaluate(({ host }) => host.dataset["ran"]))
     .toBe("facet:tag:investor;");
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+/** Ada, with a note action that leaves the palette open. */
+const ADA_NOTE = {
+  ...ADA,
+  actions: [
+    { id: "person:1:note", label: "Log note", combo: "n", keepOpen: true },
+    ADA.actions[1]!,
+  ],
+};
+
+test("a keepOpen action goes back to the search before it runs", async ({ page }) => {
+  const fixture = await mountRecording(page, {
+    initialQuery: "ada",
+    query: "",
+    commands: [ADA_NOTE],
+  });
+  const input = palette(page);
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(input).toHaveValue("ada");
+  await expect(page.getByRole("option", { name: "Ada Rivers" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  // The next name is typed, and runs nothing.
+  await input.press("t");
+  await expect(input).toHaveValue("adat");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBe("person:1:note;");
+
+  // Text that the app writes as the action runs is not written over.
+  await fixture.evaluate((fixture) =>
+    fixture.update({ onrun: () => fixture.update({ query: "> Ada " }) }),
+  );
+  await input.fill("ada");
+  await input.press("ArrowRight");
+  await input.press("n");
+  await expect(input).toHaveValue("> Ada ");
 });
 
 test("loading marks the list busy and says so while it is empty", async ({ page }) => {
@@ -1050,6 +1128,17 @@ test("Backspace in an empty search removes the last pill, once per press", async
   expect(await fixture.evaluate(({ host }) => host.dataset["removed"])).toBe("company:example;");
 });
 
+test("a long pill is cut short, and keeps its remove button in the palette", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  const label = `company: ${"Northwind Example Holdings ".repeat(4)}`.trim();
+  await mountPills(page, { tokens: [{ id: "company", label }] });
+  const remove = page.getByRole("button", { name: `Remove ${label}` });
+  await expect(remove).toBeVisible();
+  const dialog = (await page.getByRole("dialog").boundingBox())!;
+  const button = (await remove.boundingBox())!;
+  expect(button.x + button.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+});
+
 test("pills alone list the app's rows, and a changed set starts over", async ({ page }) => {
   const results = [
     { id: "person:1", label: "Ada Rivers" },
@@ -1137,6 +1226,32 @@ test("a view replaces the list until Escape closes it, and only it", async ({ pa
   expect(await fixture.evaluate(({ host }) => host.dataset["viewClosed"])).toBe("true");
 });
 
+test("a held action letter does not type into the view it opens", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA_NOTE] });
+  await fixture.evaluate((fixture) =>
+    fixture.update({ onrun: () => fixture.update({ showView: true }) }),
+  );
+  await palette(page).press("ArrowRight");
+  const note = page.getByRole("textbox", { name: "Note" });
+  await page.keyboard.down("n");
+  await expect(note).toBeFocused();
+  await page.keyboard.down("n"); // the same press, still held
+  await page.keyboard.up("n");
+  await expect(note).toHaveValue("");
+  await page.keyboard.press("n");
+  await expect(note).toHaveValue("n");
+});
+
+test("Escape goes past a view that has no onviewclose", async ({ page }) => {
+  const fixture = await mountSnippets(page, { initialQuery: "ada", showView: true });
+  await fixture.evaluate(({ update }) => update({ onviewclose: undefined }));
+  const input = palette(page);
+  await input.press("Escape");
+  await expect(input).toHaveValue("");
+  await input.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
 test("a view opened from the palette takes the focus for its autofocus field", async ({ page }) => {
   const fixture = await mountSnippets(page, { commands: [ADA] });
   await expect(palette(page)).toBeFocused();
@@ -1208,22 +1323,71 @@ test("keys and presses in the toolbar belong to its controls", async ({ page }) 
   expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
 });
 
-test("Escape closes a dropdown in the palette before anything else", async ({ page }) => {
-  await mountSnippets(page, { initialQuery: "ada" });
+test("a dropdown open in the palette covers the rows, and Escape closes it first", async ({
+  page,
+}) => {
+  const fixture = await mountSnippets(page, {
+    initialQuery: "ada",
+    commands: [ADA, { id: "lane", label: "Ada Lane" }],
+  });
   await page.getByRole("combobox", { name: /^Sort/ }).click();
   const option = page.getByRole("option", { name: "Date" });
   await expect(option).toBeVisible();
+  // Opened by the mouse, so the search field still has the keys.
+  await expect(palette(page)).toBeFocused();
+  await palette(page).press("ArrowDown");
+  await palette(page).press("Enter");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+  await expect(page.locator(".kit-command-palette__option.highlighted")).toContainText(
+    "Ada Rivers",
+  );
   await palette(page).press("Escape");
   await expect(option).toHaveCount(0);
   await expect(palette(page)).toHaveValue("ada");
 });
 
-test("hints replace the footer", async ({ page }) => {
-  await mountRecording(page, { commands: [ADA], hints: [{ keys: ["⇧"], label: "hold to peek" }] });
+test("a field in a popover opened from the toolbar takes presses and keys", async ({ page }) => {
+  const fixture = await mountSnippets(page, { commands: [ADA] });
+  await page.getByRole("button", { name: "More filters" }).click();
+  const until = page.getByRole("textbox", { name: "Until" });
+  await until.click();
+  await expect(until).toBeFocused();
+  await page.keyboard.type("may");
+  await page.keyboard.press("Enter");
+  await expect(until).toHaveValue("may");
+  expect(await fixture.evaluate(({ host }) => host.dataset["ran"])).toBeUndefined();
+});
+
+test("hints replace the footer, for the highlighted row", async ({ page }) => {
+  await gotoPage(page, "command-palette");
+  await page.evaluate(async () => {
+    const { mountCommandPalette } =
+      await import("/tests/browser/fixtures/mount-command-palette.svelte.ts");
+    const track = { id: "track", label: "Track" };
+    const row = { id: "person:1", label: "Ada Rivers", actions: [track] };
+    mountCommandPalette({
+      open: true,
+      // Keep the fixture's deep state proxy from replacing the caller's objects.
+      commands: Object.freeze([row]) as (typeof row)[],
+      // Listed as a copy under Recent, and still handed over as the app's own.
+      recentIds: [row.id],
+      onrun: () => {},
+      hints: (highlighted) => [
+        {
+          keys: ["⇧"],
+          label: highlighted === row ? "the row" : highlighted === track ? "the action" : "no row",
+        },
+      ],
+    });
+  });
   const footer = page.locator(".kit-command-palette__footer");
-  await expect(footer).toContainText("hold to peek");
+  await expect(footer).toContainText("the row");
   await expect(footer).not.toContainText("navigate");
   await expect(footer).not.toContainText("close");
+  await palette(page).press("ArrowRight");
+  await expect(footer).toContainText("the action");
+  await palette(page).fill("zzz");
+  await expect(footer).toContainText("no row");
 });
 
 test("Shift held for a moment peeks at the highlighted row", async ({ page }) => {

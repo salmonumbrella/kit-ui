@@ -1,4 +1,5 @@
 import type { Component } from "svelte";
+import type { ShortcutItem } from "./shortcut-sheet.js";
 export interface PaletteAvatar {
     name: string;
     /** Stable key the initials' color derives from. Defaults to `name`. */
@@ -26,7 +27,8 @@ export interface PaletteCommand {
      * Enter still runs the row itself. A one-character `combo` on an action
      * runs it from the open list. */
     actions?: PaletteLeaf[];
-    /** Run without closing the palette. */
+    /** Run without closing the palette. An action goes back from its list to the
+     * search first. */
     keepOpen?: boolean;
 }
 export type PaletteLeaf = Omit<PaletteCommand, "children">;
@@ -36,7 +38,4 @@ export interface PaletteToken {
     label: string;
 }
 /** One key hint in the footer. */
-export interface PaletteHint {
-    keys: string[];
-    label: string;
-}
+export type PaletteHint = Pick<ShortcutItem, "keys" | "label">;
