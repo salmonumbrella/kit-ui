@@ -984,7 +984,7 @@ describe("hand-rolled components", () => {
     for (const attrs of [
       'accept=".csv" multiple',
       'accept=".csv" webkitdirectory',
-      'accept="image/*"',
+      'accept="text/vcard"',
       'accept=".pdf,image/*"',
       "",
     ]) {

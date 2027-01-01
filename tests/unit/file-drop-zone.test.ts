@@ -12,6 +12,7 @@ describe("fileMatchesAccept", () => {
     expect(fileMatchesAccept("contacts.vcf.txt", ".vcf")).toBe(false);
     // The dot is part of the extension.
     expect(fileMatchesAccept("notvcf", ".vcf")).toBe(false);
+    expect(fileMatchesAccept("contacts.notcsv", ".vcf,csv")).toBe(false);
   });
 
   test("ignores empty entries rather than matching every name", () => {

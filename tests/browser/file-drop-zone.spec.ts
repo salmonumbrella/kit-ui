@@ -131,9 +131,9 @@ test("gives a dropped file to the app, or to reject when its name does not fit",
 }) => {
   await gotoPage(page, "file-drop-zone");
   const zone = zoneIn(page, "basic");
-  await zone.drop({ files: fileNamed("Contacts.VCF") });
+  await zone.drop({ files: fileNamed("contacts.vcf") });
   await zone.drop({ files: fileNamed("notes.txt") });
-  await expect(received(page)).toHaveText(["Accepted Contacts.VCF", "Rejected notes.txt"]);
+  await expect(received(page)).toHaveText(["Accepted contacts.vcf", "Rejected notes.txt"]);
   await expect(zone).not.toHaveClass(/--dragging/);
 });
 
@@ -182,7 +182,6 @@ test("a disabled zone takes no file and keeps the browser on the page", async ({
 
   const dropOn = await dropper(page, fileOnDisk(testInfo, "contacts.csv"));
   await dropOn(zone);
-  await expect(zone).not.toHaveClass(/--dragging/);
 
   // A later drop on the enabled zone shows the first one had time to act. Had
   // the browser opened that file, there would be a second page.

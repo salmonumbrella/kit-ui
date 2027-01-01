@@ -5,6 +5,6 @@ export function fileMatchesAccept(fileName: string, accept: string): boolean {
   const name = fileName.toLowerCase();
   return accept.split(",").some((entry) => {
     const extension = entry.trim().toLowerCase();
-    return extension !== "" && name.endsWith(extension);
+    return extension.startsWith(".") && name.endsWith(extension);
   });
 }
