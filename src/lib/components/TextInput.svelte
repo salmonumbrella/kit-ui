@@ -233,7 +233,7 @@
     border: 0;
     background: transparent;
     font-family: inherit;
-    font-size: inherit;
+    font-size: max(1em, var(--field-font-min, 0px));
     line-height: normal;
     color: inherit;
   }

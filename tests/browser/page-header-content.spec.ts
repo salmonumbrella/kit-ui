@@ -1,5 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
-import { gotoPage } from "./helpers.js";
+import { expect, test } from "@playwright/test";
+import { fontSize, gotoPage } from "./helpers.js";
 
 test.describe("PageHeader content", () => {
   test("puts the trailing status on the title's line", async ({ page }) => {
@@ -34,8 +34,6 @@ test.describe("PageHeader content", () => {
 
   test("sizes the title by size, not by heading level", async ({ page }) => {
     await gotoPage(page, "page-header");
-    const fontSize = (heading: Locator) =>
-      heading.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
     // The three sizes share heading level 1, so only the size prop can order them.
     const sizes = page.getByTestId("page-sizes");
     const size = (name: string) =>

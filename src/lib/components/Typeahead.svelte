@@ -1508,7 +1508,10 @@
     box-shadow: var(--shadow-sunken, none);
     border-radius: var(--radius-sm);
     font-family: inherit;
-    font-size: var(--typeahead-control-font-size, var(--font-size-xs));
+    font-size: max(
+      var(--typeahead-control-font-size, var(--font-size-xs)),
+      var(--field-font-min, 0px)
+    );
     color: var(--text-primary);
     outline: none;
     box-sizing: border-box;

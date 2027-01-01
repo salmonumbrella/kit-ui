@@ -21,6 +21,7 @@
   import AppSidebarDemo from "./pages/AppSidebarDemo.svelte";
   import AvatarDemo from "./pages/AvatarDemo.svelte";
   import BottomDockDemo from "./pages/BottomDockDemo.svelte";
+  import BottomNavDemo from "./pages/BottomNavDemo.svelte";
   import ButtonDemo from "./pages/ButtonDemo.svelte";
   import CalendarDemo from "./pages/CalendarDemo.svelte";
   import DayLaneDemo from "./pages/DayLaneDemo.svelte";
@@ -138,6 +139,7 @@
     { id: "app-sidebar", label: "AppSidebar", component: AppSidebarDemo },
     { id: "avatar", label: "Avatar", component: AvatarDemo },
     { id: "bottom-dock", label: "BottomDock", component: BottomDockDemo },
+    { id: "bottom-nav", label: "BottomNav", component: BottomNavDemo },
     { id: "button", label: "Button", component: ButtonDemo },
     { id: "calendar", label: "Calendar", component: CalendarDemo },
     { id: "card", label: "Card", component: CardDemo },

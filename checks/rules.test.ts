@@ -600,6 +600,17 @@ describe("hand-rolled components", () => {
     expect(checkSource(src, "A.svelte", ["hand-rolled-status-bar"])).toHaveLength(0);
   });
 
+  test("bottom nav: class and CSS selector", () => {
+    const src = svelte(`.bottom-tab-bar { display: flex; }`, `<nav class="bottom-nav"></nav>`);
+    expect(checkSource(src, "A.svelte", ["hand-rolled-bottom-nav"])).toHaveLength(2);
+
+    const rethemed = svelte(
+      `.kit-bottom-nav { background: var(--bg-inset); }`,
+      `<nav class="kit-bottom-nav"></nav>`,
+    );
+    expect(checkSource(rethemed, "A.svelte", ["hand-rolled-bottom-nav"])).toHaveLength(0);
+  });
+
   test("empty state: class and CSS selector", () => {
     const src = svelte(
       `.empty-state { color: var(--text-muted); }`,

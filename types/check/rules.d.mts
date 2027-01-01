@@ -142,6 +142,12 @@ export function checkHandRolledStatusBar(source: any): {
     line: number;
     message: string;
 }[];
+/** Bottom tab bars duplicate BottomNav. Allow kit-bottom-nav retheming. */
+export function checkHandRolledBottomNav(source: any): {
+    rule: string;
+    line: number;
+    message: string;
+}[];
 /** Hand-rolled app header bars duplicate TopBar. Matches the class names
  * both apps' AppHeaders converged on (app-header / header-left /
  * header-right); kit-top-bar is exempt. */
@@ -533,6 +539,7 @@ export const ALL_RULES: {
     "hand-rolled-popover-card": typeof checkHandRolledPopoverCard;
     "hand-rolled-card": typeof checkHandRolledCard;
     "hand-rolled-status-bar": typeof checkHandRolledStatusBar;
+    "hand-rolled-bottom-nav": typeof checkHandRolledBottomNav;
     "hand-rolled-code-block": typeof checkHandRolledCodeBlock;
     "hand-rolled-copy-command": typeof checkHandRolledCopyCommand;
     "hand-rolled-empty-state": typeof checkHandRolledEmptyState;
