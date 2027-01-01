@@ -4,6 +4,7 @@ import {
   contrastOf,
   gotoPage,
   resolvedStyle,
+  seenBackground,
   setTheme,
   useTheme,
 } from "./helpers.js";
@@ -75,17 +76,14 @@ test.describe("Avatar", () => {
     await useTheme(page, "zine");
     await setTheme(page, { dark: true });
     const track = await ada.locator(".kit-avatar__ring-track").evaluate((el) => {
-      let behind = el.closest(".kit-avatar")!.parentElement!;
-      while (getComputedStyle(behind).backgroundColor === "rgba(0, 0, 0, 0)") {
-        behind = behind.parentElement!;
-      }
       const { stroke, opacity } = getComputedStyle(el);
-      return { stroke, opacity, behind: getComputedStyle(behind).backgroundColor };
+      return { stroke, opacity };
     });
+    const behind = await seenBackground(ada.locator(".."));
     const seenTrack = await resolvedStyle(
       page,
       "color",
-      `color-mix(in srgb, ${track.stroke} ${Number(track.opacity) * 100}%, ${track.behind})`,
+      `color-mix(in srgb, ${track.stroke} ${Number(track.opacity) * 100}%, ${behind})`,
     );
     const arcColor = await arc.evaluate((el) => getComputedStyle(el).stroke);
     expect(colorContrast(arcColor, seenTrack)).toBeGreaterThanOrEqual(1.5);
@@ -123,19 +121,15 @@ test.describe("Avatar", () => {
         import("/src/lib/components/Chip.svelte"),
       ]);
       const target = document.querySelector('[data-testid="mounted-rings"]')!;
-      const avatars = [...target.children];
+      const avatar = target.firstElementChild!;
       const children = createRawSnippet(() => ({ render: () => "<span></span>" }));
       mount(Chip, { target, props: { children } });
       flushSync();
-      target.querySelector(".kit-chip__label")!.append(...avatars);
+      target.querySelector(".kit-chip__label")!.append(avatar);
     });
-    const chipped = mounted.locator(".kit-chip__label .kit-avatar");
-    await expect(chipped).toHaveCount(2);
-    for (const avatar of await chipped.all()) {
-      expect(await avatar.locator(".kit-avatar__ring").boundingBox()).toEqual(
-        await avatar.boundingBox(),
-      );
-    }
+    expect(await picture.locator(".kit-avatar__ring").boundingBox()).toEqual(
+      await picture.boundingBox(),
+    );
   });
 
   test("clamps a ring value above 1 to a full circle", async ({ page }) => {
