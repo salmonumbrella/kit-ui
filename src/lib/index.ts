@@ -5,6 +5,8 @@ export { default as Notice } from "./components/Notice.svelte";
 export type { NoticeTone, NoticeVariant } from "./components/notice.js";
 export { default as PageFrame } from "./components/PageFrame.svelte";
 export { default as Accordion } from "./components/Accordion.svelte";
+export { default as ActivityGrid } from "./components/ActivityGrid.svelte";
+export { activityGridColumns, type ActivityGridDay } from "./components/activity-grid.js";
 export { default as AdaptiveActionGrid } from "./components/AdaptiveActionGrid.svelte";
 export type {
   AdaptiveActionGridFrame,
@@ -203,6 +205,8 @@ export type {
 } from "./components/search-by-meaning.js";
 
 export { default as SearchInput } from "./components/SearchInput.svelte";
+export { default as SegmentedMeter } from "./components/SegmentedMeter.svelte";
+export type { MeterSegment } from "./components/segmented-meter.js";
 export { default as SegmentedControl } from "./components/SegmentedControl.svelte";
 export type {
   SegmentedControlOption,

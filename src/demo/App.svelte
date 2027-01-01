@@ -17,6 +17,7 @@
     ThemeToggle,
     Toggle,
   } from "../lib/index.js";
+  import ActivityGridDemo from "./pages/ActivityGridDemo.svelte";
   import AdaptiveActionGridDemo from "./pages/AdaptiveActionGridDemo.svelte";
   import AppSidebarDemo from "./pages/AppSidebarDemo.svelte";
   import AvatarDemo from "./pages/AvatarDemo.svelte";
@@ -82,6 +83,7 @@
   import SavedSettingsDemo from "./pages/SavedSettingsDemo.svelte";
   import ScrollBoxDemo from "./pages/ScrollBoxDemo.svelte";
   import SegmentedControlDemo from "./pages/SegmentedControlDemo.svelte";
+  import SegmentedMeterDemo from "./pages/SegmentedMeterDemo.svelte";
   import SelectDropdownDemo from "./pages/SelectDropdownDemo.svelte";
   import SettingsLayoutDemo from "./pages/SettingsLayoutDemo.svelte";
   import SidebarDemo from "./pages/SidebarDemo.svelte";
@@ -130,6 +132,7 @@
   ];
 
   const componentPages: Page[] = [
+    { id: "activity-grid", label: "ActivityGrid", component: ActivityGridDemo },
     {
       id: "adaptive-action-grid",
       label: "AdaptiveActionGrid",
@@ -196,6 +199,7 @@
     { id: "saved-settings", label: "Saved settings", component: SavedSettingsDemo },
     { id: "scroll-box", label: "ScrollBox", component: ScrollBoxDemo },
     { id: "segmented-control", label: "SegmentedControl", component: SegmentedControlDemo },
+    { id: "segmented-meter", label: "SegmentedMeter", component: SegmentedMeterDemo },
     { id: "select-dropdown", label: "SelectDropdown", component: SelectDropdownDemo },
     { id: "settings-layout", label: "SettingsLayout", component: SettingsLayoutDemo },
     { id: "sidebar", label: "CollapsibleSidebar", component: SidebarDemo },

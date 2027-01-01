@@ -153,6 +153,7 @@ everything and aren't repeated per row.
 | Tooltip                                    | `hand-rolled-tooltip`                                                                                                                          |
 | Disclosure, Accordion                      | `hand-rolled-disclosure`                                                                                                                       |
 | Tabs                                       | `hand-rolled-tabs`                                                                                                                             |
+| ActivityGrid, SegmentedMeter               | no rule — a hand-rolled day grid or split bar has no reliable signature; found in review                                                       |
 | StatusBar                                  | `hand-rolled-status-bar`                                                                                                                       |
 | EmptyState                                 | `hand-rolled-empty-state`                                                                                                                      |
 | LoadError                                  | `hand-rolled-load-error`                                                                                                                       |
