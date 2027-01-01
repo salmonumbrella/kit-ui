@@ -74,6 +74,10 @@ test.describe("on a phone", () => {
 
   test("one tap on Save while typing saves once", async ({ page }) => {
     await gotoPage(page, "bottom-nav");
+    // A theme that turns transitions off must keep the bar's delayed return.
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty("--transition-fast", "0s"),
+    );
     const save = page.getByRole("button", { name: "Save", exact: true });
     const saveBelowNote = async () =>
       (await save.boundingBox())!.y - (await note(page).boundingBox())!.y;

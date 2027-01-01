@@ -1,9 +1,5 @@
-import { expect, test, type Locator } from "@playwright/test";
-import { gotoPage } from "./helpers.js";
-
-async function fontSize(field: Locator) {
-  return field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-}
+import { expect, test } from "@playwright/test";
+import { fontSize, gotoPage } from "./helpers.js";
 
 for (const mode of ["touch", "forced touch", "desktop"]) {
   test.describe(mode, () => {

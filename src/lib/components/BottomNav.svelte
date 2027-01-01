@@ -99,8 +99,8 @@
   @media (hover: none), (pointer: coarse) {
     .kit-bottom-nav {
       transition:
-        position 0s var(--transition-fast) allow-discrete,
-        visibility 0s var(--transition-fast);
+        position 0s 0.12s allow-discrete,
+        visibility 0s 0.12s;
     }
 
     :global(:root:has(:read-write:focus:not([inputmode="none"]))) .kit-bottom-nav {

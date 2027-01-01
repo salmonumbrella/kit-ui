@@ -136,6 +136,11 @@ function luminance([r, g, b]: Rgba): number {
   return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
 
+/** An element's computed font size in px. */
+export async function fontSize(locator: Locator): Promise<number> {
+  return locator.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+}
+
 /** An element's text color and its background composited over its
  * ancestors' backgrounds (white below the root), as the eye sees them. */
 async function seenColors(locator: Locator): Promise<{ text: Rgba; background: Rgba }> {
