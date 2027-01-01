@@ -45,14 +45,16 @@ to being due for a message.
 ```
 
 `value` is the share of the circle to fill, from 0 to 1; values outside that
-range are clamped. The arc runs clockwise from the top over a grey track.
+range are clamped. The arc runs clockwise from the top over a faint track in the
+same tone.
 `tone` is a [Chip](chip.md) tone and defaults to `neutral`. `label` says what
 the ring means: it follows the name for screen readers ("Ada Lovelace, Due in
 5 days") and shows as the tooltip on hover.
 
-The ring fits inside `size`, so the picture gets smaller. A ringed avatar is a
-circle whatever its `shape`. Leave `ring` out when there is no progress to
-show: a `value` of 0 still draws the track and keeps the label.
+The ring fits inside `size`, so the picture gets smaller. Initials are too small
+to read in a ringed avatar under a `size` of 32. A ringed avatar is a circle
+whatever its `shape`. Leave `ring` out when there is no progress to show: a
+`value` of 0 still draws the track and keeps the label.
 
 ## Accessibility
 

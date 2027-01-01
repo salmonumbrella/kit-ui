@@ -68,7 +68,7 @@
   ]}
   style:--kit-avatar-size="{size}px"
   style:--kit-avatar-color={color}
-  style:--kit-avatar-inset={ring ? `${ringStroke + 2}px` : undefined}
+  style:--kit-avatar-inset={ring ? `${Math.min(ringStroke + 2, size / 2)}px` : undefined}
   role={decorative ? undefined : "img"}
   aria-label={decorative ? undefined : ring ? `${name}, ${ring.label}` : name}
   aria-hidden={decorative ? "true" : undefined}
@@ -187,7 +187,8 @@
   }
 
   .kit-avatar__ring-track {
-    stroke: var(--border-default);
+    stroke: currentColor;
+    opacity: 0.2;
   }
 
   /* The arc takes each Chip tone's ink. */
